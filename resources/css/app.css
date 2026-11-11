@@ -1,0 +1,102 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-display: 'Inter Tight', 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+    /* ATLI India brand: champagne gold on graphite. */
+    --color-brand-50: #fbf7ef;
+    --color-brand-100: #f5ecd9;
+    --color-brand-200: #ead7b0;
+    --color-brand-300: #dfc089;
+    --color-brand-400: #d1a866;
+    --color-brand-500: #bf9050;
+    --color-brand-600: #a47540;
+    --color-brand-700: #855c33;
+    --color-brand-800: #6b4a2c;
+    --color-brand-900: #573d26;
+    --color-brand-950: #2f2013;
+
+    --color-ink: #0b0b0c;
+    --color-graphite: #141416;
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+    }
+
+    h1, h2, h3, .font-display {
+        font-feature-settings: 'ss01', 'cv11';
+        letter-spacing: -0.02em;
+    }
+
+    ::selection {
+        background: var(--color-brand-300);
+        color: var(--color-ink);
+    }
+}
+
+@utility btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    padding: 0.8rem 1.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    transition: all 200ms ease;
+}
+
+@utility btn-primary {
+    background: var(--color-brand-400);
+    color: var(--color-ink);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.35) inset, 0 8px 24px -10px rgb(209 168 102 / 0.6);
+
+    &:hover {
+        background: var(--color-brand-300);
+        transform: translateY(-1px);
+    }
+}
+
+@utility btn-ghost-dark {
+    border: 1px solid rgb(255 255 255 / 0.18);
+    color: rgb(255 255 255 / 0.9);
+
+    &:hover {
+        border-color: rgb(255 255 255 / 0.45);
+        background: rgb(255 255 255 / 0.05);
+    }
+}
+
+@utility btn-ghost {
+    border: 1px solid var(--color-stone-300);
+    color: var(--color-stone-900);
+
+    &:hover {
+        border-color: var(--color-stone-900);
+    }
+}
+
+@utility eyebrow {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+}
+
+/* Fine grid texture for dark hero sections. */
+@utility bg-grid {
+    background-image:
+        linear-gradient(to right, rgb(255 255 255 / 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgb(255 255 255 / 0.045) 1px, transparent 1px);
+    background-size: 64px 64px;
+}
