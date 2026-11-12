@@ -20,7 +20,7 @@
         @php
             $user = auth()->user();
             $initial = strtoupper(substr($user->name ?? 'A', 0, 1));
-            $pendingLeads = $newQuoteRequestsCount + $newPartnerApplicationsCount;
+            $pendingLeads = array_sum($inboxCounts);
         @endphp
         <header class="topbar">
             <div class="topbar-left">
@@ -36,18 +36,37 @@
                 </a>
                 <div class="topbar-divider"></div>
 
-                <a href="{{ $newQuoteRequestsCount ? route('admin.quote-requests.index') : ($newPartnerApplicationsCount ? route('admin.partner-applications.index') : '#') }}"
-                   class="topbar-icon-btn"
-                   title="{{ $pendingLeads ? $newQuoteRequestsCount.' new quote request(s), '.$newPartnerApplicationsCount.' new partner application(s)' : 'No new requests' }}">
-                    <x-heroicon-o-bell />
-                    @if ($pendingLeads)
-                        <span class="bell-count">{{ $pendingLeads > 9 ? '9+' : $pendingLeads }}</span>
-                    @endif
-                </a>
+                <div class="dropdown-wrap">
+                    <button type="button" class="topbar-icon-btn" data-dropdown="notifDropdown" aria-label="Notifications"
+                        title="{{ $pendingLeads ? $pendingLeads.' new item(s) in the inbox' : 'No new items' }}">
+                        <x-heroicon-o-bell />
+                        @if ($pendingLeads)
+                            <span class="bell-count">{{ $pendingLeads > 9 ? '9+' : $pendingLeads }}</span>
+                        @endif
+                    </button>
+
+                    <div class="user-dropdown notif-dropdown" id="notifDropdown">
+                        <div class="ud-header notif-head">
+                            <span class="ud-name">Inbox</span>
+                            <span class="ud-role">{{ $pendingLeads ? $pendingLeads.' new' : 'All caught up' }}</span>
+                        </div>
+                        @foreach ($inboxSources as $key => $source)
+                            <a href="{{ route($source['route'].'.index', ($inboxCounts[$key] ?? 0) ? ['status' => 'new'] : []) }}" class="ud-item">
+                                <span class="notif-icon" style="--c:{{ $source['color'] }}"><x-dynamic-component :component="'heroicon-o-'.$source['icon']" /></span>
+                                <span class="grow">{{ $source['label'] }}</span>
+                                @if ($inboxCounts[$key] ?? 0)
+                                    <span class="badge badge-red">{{ $inboxCounts[$key] }} new</span>
+                                @else
+                                    <span class="muted small">—</span>
+                                @endif
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
                 <div class="topbar-divider"></div>
 
-                <div class="user-dropdown-wrap">
-                    <div class="topbar-user" id="userBtn">
+                <div class="dropdown-wrap">
+                    <div class="topbar-user" data-dropdown="userDropdown" role="button" tabindex="0">
                         <div class="t-avatar">{{ $initial }}</div>
                         <span class="t-name">{{ $user->name ?? 'Admin' }}</span>
                         <x-heroicon-o-chevron-down class="t-chevron" />
@@ -61,6 +80,12 @@
                                 <span class="ud-role">{{ $user->email ?? 'Administrator' }}</span>
                             </div>
                         </div>
+                        <a href="{{ route('admin.profile.edit') }}" class="ud-item">
+                            <x-heroicon-o-user-circle /> My Profile
+                        </a>
+                        <a href="{{ route('admin.users.index') }}" class="ud-item">
+                            <x-heroicon-o-users /> Admin Users
+                        </a>
                         <a href="{{ route('admin.company-settings.edit') }}" class="ud-item">
                             <x-heroicon-o-building-office /> Company Settings
                         </a>
@@ -146,10 +171,22 @@
         overlay.addEventListener('click', closeMobile);
         window.addEventListener('resize', () => { if (!isMobile()) closeMobile(); });
 
-        const userBtn = document.getElementById('userBtn');
-        const userDropdown = document.getElementById('userDropdown');
-        userBtn.addEventListener('click', e => { e.stopPropagation(); userBtn.classList.toggle('open'); userDropdown.classList.toggle('open'); });
-        document.addEventListener('click', () => { userBtn.classList.remove('open'); userDropdown.classList.remove('open'); });
+        // Topbar dropdowns: [data-dropdown="<menu id>"] toggles that menu; only one open at a time.
+        const triggers = document.querySelectorAll('[data-dropdown]');
+        const closeAll = except => triggers.forEach(t => {
+            if (t === except) return;
+            t.classList.remove('open');
+            document.getElementById(t.dataset.dropdown).classList.remove('open');
+        });
+        triggers.forEach(trigger => {
+            const menu = document.getElementById(trigger.dataset.dropdown);
+            const toggle = e => { e.stopPropagation(); closeAll(trigger); trigger.classList.toggle('open'); menu.classList.toggle('open'); };
+            trigger.addEventListener('click', toggle);
+            trigger.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(e); } });
+            menu.addEventListener('click', e => e.stopPropagation());
+        });
+        document.addEventListener('click', () => closeAll());
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
     })();
     </script>
     @stack('scripts')

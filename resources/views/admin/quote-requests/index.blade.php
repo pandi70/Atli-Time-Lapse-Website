@@ -4,10 +4,15 @@
 
 @section('content')
     <x-admin.index-header icon="document-text" title="Quote Requests" :count="$quoteRequests->total()"
-        :create-route="route('admin.quote-requests.create')" create-label="New Quote Request" />
+        subtitle="Submitted through the Request a Quote form. Open a request to reply, add notes or change its status." />
 
     <div class="card">
-        <x-admin.toolbar :search="$search" placeholder="Search company, name, email…" />
+        <x-admin.status-tabs :statuses="\App\Models\QuoteRequest::STATUSES" :counts="$statusCounts" :current="$status" />
+        <x-admin.toolbar :search="$search" placeholder="Search company, name, email…">
+            @if ($status)
+                <input type="hidden" name="status" value="{{ $status }}">
+            @endif
+        </x-admin.toolbar>
         <div class="table-wrap">
             <table>
                 <thead>
@@ -17,7 +22,7 @@
                     @forelse ($quoteRequests as $quoteRequest)
                         <tr>
                             <td class="muted">{{ $quoteRequests->firstItem() + $loop->index }}</td>
-                            <td><a class="link" href="{{ route('admin.quote-requests.edit', $quoteRequest) }}">{{ $quoteRequest->company_name }}</a></td>
+                            <td><a class="link" href="{{ route('admin.quote-requests.show', $quoteRequest) }}">{{ $quoteRequest->company_name }}</a></td>
                             <td>
                                 {{ $quoteRequest->first_name }} {{ $quoteRequest->last_name }}
                                 <div class="muted small">{{ $quoteRequest->business_email }}</div>
@@ -34,7 +39,7 @@
                             <td><x-admin.status-badge :status="$quoteRequest->status" /></td>
                             <td class="nowrap muted">{{ $quoteRequest->created_at->format('d M Y') }}</td>
                             <td class="nowrap" style="text-align:right">
-                                <a href="{{ route('admin.quote-requests.edit', $quoteRequest) }}" class="btn btn-edit btn-sm" title="View"><x-heroicon-o-eye /></a>
+                                <a href="{{ route('admin.quote-requests.show', $quoteRequest) }}" class="btn btn-light btn-sm" title="View details"><x-heroicon-o-eye /></a>
                                 <x-admin.delete-button :action="route('admin.quote-requests.destroy', $quoteRequest)" />
                             </td>
                         </tr>

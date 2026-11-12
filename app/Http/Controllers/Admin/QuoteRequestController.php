@@ -2,18 +2,27 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\UpdatesInboxStatus;
 use App\Http\Controllers\Controller;
-use App\Models\Product;
 use App\Models\QuoteRequest;
+use App\Support\AdminInbox;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
+/**
+ * Quote requests come from the public "Request a quote" form and are read-only here:
+ * admins can view, reply, change status / notes and delete, but not edit the submission.
+ */
 class QuoteRequestController extends Controller
 {
+    use UpdatesInboxStatus;
+
     public function index(Request $request): View
     {
         $search = $request->string('search')->trim()->toString();
+        $status = $request->string('status')->toString();
+        $status = array_key_exists($status, QuoteRequest::statuses()) ? $status : '';
 
         $quoteRequests = QuoteRequest::query()
             ->with('product')
@@ -22,6 +31,7 @@ class QuoteRequestController extends Controller
                 ->orWhere('first_name', 'like', "%{$search}%")
                 ->orWhere('last_name', 'like', "%{$search}%")
                 ->orWhere('business_email', 'like', "%{$search}%")))
+            ->when($status, fn ($query) => $query->where('status', $status))
             ->orderByDesc('created_at')
             ->paginate(10)
             ->withQueryString();
@@ -29,37 +39,25 @@ class QuoteRequestController extends Controller
         return view('admin.quote-requests.index', [
             'quoteRequests' => $quoteRequests,
             'search' => $search,
+            'status' => $status,
+            'statusCounts' => QuoteRequest::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status')->all(),
         ]);
     }
 
-    public function create(): View
+    public function show(QuoteRequest $quoteRequest): View
     {
-        return view('admin.quote-requests.form', [
-            'quoteRequest' => new QuoteRequest,
-            'products' => Product::orderBy('name')->pluck('name', 'id'),
+        return view('admin.inbox.show', [
+            'key' => 'quote-requests',
+            'source' => AdminInbox::source('quote-requests'),
+            'item' => $quoteRequest->load('product'),
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function updateStatus(Request $request, QuoteRequest $quoteRequest): RedirectResponse
     {
-        QuoteRequest::create($this->validated($request));
+        $this->applyInboxUpdate($request, $quoteRequest);
 
-        return redirect()->route('admin.quote-requests.index')->with('status', 'Quote request created.');
-    }
-
-    public function edit(QuoteRequest $quoteRequest): View
-    {
-        return view('admin.quote-requests.form', [
-            'quoteRequest' => $quoteRequest,
-            'products' => Product::orderBy('name')->pluck('name', 'id'),
-        ]);
-    }
-
-    public function update(Request $request, QuoteRequest $quoteRequest): RedirectResponse
-    {
-        $quoteRequest->update($this->validated($request));
-
-        return redirect()->route('admin.quote-requests.index')->with('status', 'Quote request updated.');
+        return back()->with('status', 'Quote request updated.');
     }
 
     public function destroy(QuoteRequest $quoteRequest): RedirectResponse
@@ -67,22 +65,5 @@ class QuoteRequestController extends Controller
         $quoteRequest->delete();
 
         return redirect()->route('admin.quote-requests.index')->with('status', 'Quote request deleted.');
-    }
-
-    private function validated(Request $request): array
-    {
-        return $request->validate([
-            'first_name' => ['required', 'string', 'max:255'],
-            'last_name' => ['required', 'string', 'max:255'],
-            'business_email' => ['required', 'email', 'max:255'],
-            'company_name' => ['required', 'string', 'max:255'],
-            'product_id' => ['nullable', 'exists:products,id'],
-            'quantity' => ['nullable', 'integer', 'min:1'],
-            'country' => ['required', 'string', 'max:255'],
-            'city' => ['required', 'string', 'max:255'],
-            'postal_code' => ['nullable', 'string', 'max:50'],
-            'requirements' => ['required', 'string', 'max:5000'],
-            'status' => ['required', 'string', 'in:new,contacted,closed'],
-        ]);
     }
 }

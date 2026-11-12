@@ -4,24 +4,32 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
-use App\Models\PartnerApplication;
 use App\Models\Product;
-use App\Models\QuoteRequest;
+use App\Models\Region;
+use App\Models\User;
+use App\Support\AdminInbox;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
     public function index(): View
     {
+        $sources = AdminInbox::sources();
+
         return view('admin.dashboard', [
-            'totalProducts' => Product::count(),
-            'totalCategories' => Category::count(),
-            'featuredProducts' => Product::where('is_featured', true)->count(),
-            'inactiveProducts' => Product::where('is_active', false)->count(),
-            'totalQuoteRequests' => QuoteRequest::count(),
-            'totalPartnerApplications' => PartnerApplication::count(),
-            'recentQuoteRequests' => QuoteRequest::with('product')->latest()->take(6)->get(),
-            'recentPartnerApplications' => PartnerApplication::latest()->take(6)->get(),
+            'catalogue' => [
+                'products' => Product::count(),
+                'activeProducts' => Product::where('is_active', true)->count(),
+                'featuredProducts' => Product::where('is_featured', true)->count(),
+                'categories' => Category::count(),
+                'regions' => Region::where('is_active', true)->count(),
+                'admins' => User::count(),
+            ],
+            'inboxTotals' => collect($sources)->map(fn ($source) => $source['model']::count())->all(),
+            'thisMonth' => collect($sources)->sum(fn ($source) => $source['model']::where('created_at', '>=', now()->startOfMonth())->count()),
+            'activity' => AdminInbox::activity(14),
+            'recent' => AdminInbox::recent(10),
+            'productsMissingImage' => Product::whereNull('image')->count(),
         ]);
     }
 }

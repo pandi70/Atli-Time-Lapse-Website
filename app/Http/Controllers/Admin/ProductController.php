@@ -34,10 +34,7 @@ class ProductController extends Controller
 
     public function create(): View
     {
-        return view('admin.products.form', [
-            'product' => new Product,
-            'categories' => Category::orderBy('sort_order')->pluck('name', 'id'),
-        ]);
+        return view('admin.products.form', $this->formData(new Product));
     }
 
     public function store(Request $request): RedirectResponse
@@ -61,10 +58,7 @@ class ProductController extends Controller
 
     public function edit(Product $product): View
     {
-        return view('admin.products.form', [
-            'product' => $product,
-            'categories' => Category::orderBy('sort_order')->pluck('name', 'id'),
-        ]);
+        return view('admin.products.form', $this->formData($product));
     }
 
     public function update(Request $request, Product $product): RedirectResponse
@@ -107,6 +101,22 @@ class ProductController extends Controller
         $product->delete();
 
         return redirect()->route('admin.products.index')->with('status', 'Product deleted.');
+    }
+
+    private function formData(Product $product): array
+    {
+        return [
+            'product' => $product,
+            'categories' => Category::orderBy('sort_order')->pluck('name', 'id'),
+            'specTemplates' => Product::SPEC_TEMPLATES,
+            // Every spec name used on any product, offered as suggestions while typing.
+            'specSuggestions' => Product::pluck('specs')
+                ->flatMap(fn ($specs) => array_keys($specs ?? []))
+                ->merge(collect(Product::SPEC_TEMPLATES)->flatMap(fn ($template) => array_keys($template['specs'])))
+                ->unique()
+                ->sort(SORT_NATURAL | SORT_FLAG_CASE)
+                ->values(),
+        ];
     }
 
     private function validated(Request $request, ?Product $product = null): array

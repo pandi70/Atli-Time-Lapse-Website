@@ -6,6 +6,163 @@ function slugify(value) {
         .replace(/(^-|-$)/g, '');
 }
 
+/**
+ * Product specifications editor: quick-start templates, add / remove / reorder rows.
+ */
+function initSpecs(root) {
+    if (!root) return;
+
+    const rows = root.querySelector('[data-specs-rows]');
+    const template = root.querySelector('[data-spec-row-template]');
+    const empty = root.querySelector('[data-spec-empty]');
+    const head = root.querySelector('[data-spec-head]');
+    const count = root.querySelector('[data-spec-count]');
+    const clearBtn = root.querySelector('[data-clear-specs]');
+    const templates = JSON.parse(root.dataset.templates || '{}');
+
+    const allRows = () => [...rows.querySelectorAll('[data-spec-row]')];
+    const keyOf = (row) => row.querySelector('input[name="specs_keys[]"]').value.trim();
+    const isBlank = (row) => [...row.querySelectorAll('input')].every((i) => i.value.trim() === '');
+
+    const refresh = () => {
+        const list = allRows();
+        const filled = list.filter((r) => keyOf(r) !== '').length;
+        count.textContent = filled;
+        empty.hidden = list.length > 0;
+        head.hidden = list.length === 0;
+        clearBtn.hidden = list.length === 0;
+    };
+
+    const addRow = (key = '', value = '', hint = '', focus = true) => {
+        const row = template.content.firstElementChild.cloneNode(true);
+        const [keyInput, valueInput] = row.querySelectorAll('input');
+        keyInput.value = key;
+        valueInput.value = value;
+        if (hint) valueInput.placeholder = `e.g. ${hint}`;
+        rows.appendChild(row);
+        if (focus) (key ? valueInput : keyInput).focus();
+        refresh();
+        return row;
+    };
+
+    const flash = (row) => {
+        row.classList.add('is-added');
+        setTimeout(() => row.classList.remove('is-added'), 1400);
+    };
+
+    root.querySelector('[data-add-spec-row]').addEventListener('click', () => flash(addRow()));
+
+    // Quick-start templates: add every spec name not already present (case-insensitive).
+    root.querySelectorAll('[data-spec-template]').forEach((btn) => btn.addEventListener('click', () => {
+        const preset = templates[btn.dataset.specTemplate];
+        if (!preset) return;
+
+        allRows().filter(isBlank).forEach((r) => r.remove());
+        const existing = new Set(allRows().map((r) => keyOf(r).toLowerCase()));
+        const added = Object.entries(preset.specs)
+            .filter(([name]) => !existing.has(name.toLowerCase()))
+            .map(([name, example]) => addRow(name, '', example, false));
+
+        added.forEach(flash);
+        added[0]?.querySelectorAll('input')[1].focus();
+        refresh();
+
+        const note = added.length
+            ? `Added ${added.length} ${preset.label.toLowerCase()} spec${added.length === 1 ? '' : 's'}. Fill in the values and remove any you don't need.`
+            : `All ${preset.label.toLowerCase()} specs are already in the list.`;
+        window.Swal
+            ? Swal.fire({ toast: true, position: 'top-end', timer: 3000, showConfirmButton: false, icon: added.length ? 'success' : 'info', title: note })
+            : null;
+    }));
+
+    rows.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-remove-row]');
+        if (!button) return;
+        const row = button.closest('[data-spec-row]');
+        row.classList.add('is-removing');
+        setTimeout(() => { row.remove(); refresh(); }, 160);
+    });
+
+    rows.addEventListener('input', refresh);
+
+    // Enter in a value field adds the next row instead of submitting the whole form.
+    rows.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' || event.target.tagName !== 'INPUT') return;
+        event.preventDefault();
+        const row = event.target.closest('[data-spec-row]');
+        const isValue = event.target.name === 'specs_values[]';
+        if (!isValue) { row.querySelectorAll('input')[1].focus(); return; }
+        const next = row.nextElementSibling;
+        next ? next.querySelector('input').focus() : flash(addRow());
+    });
+
+    clearBtn.addEventListener('click', async () => {
+        if (window.Swal) {
+            const r = await Swal.fire({ icon: 'warning', title: 'Remove all specifications?', text: 'They are only deleted when you save the product.',
+                showCancelButton: true, confirmButtonText: 'Yes, clear all', confirmButtonColor: '#dc2626', reverseButtons: true });
+            if (!r.isConfirmed) return;
+        } else if (!confirm('Remove all specifications?')) return;
+        rows.innerHTML = '';
+        refresh();
+    });
+
+    // Drag-and-drop reordering, started from the handle only.
+    let dragging = null;
+    rows.addEventListener('mousedown', (e) => {
+        const row = e.target.closest('[data-spec-row]');
+        if (row) row.draggable = !!e.target.closest('[data-drag-handle]');
+    });
+    rows.addEventListener('dragstart', (e) => {
+        dragging = e.target.closest('[data-spec-row]');
+        dragging?.classList.add('is-dragging');
+        e.dataTransfer.effectAllowed = 'move';
+    });
+    rows.addEventListener('dragover', (e) => {
+        if (!dragging) return;
+        e.preventDefault();
+        const after = allRows().filter((r) => r !== dragging)
+            .find((r) => e.clientY < r.getBoundingClientRect().top + r.offsetHeight / 2);
+        rows.insertBefore(dragging, after || null);
+    });
+    rows.addEventListener('dragend', () => {
+        dragging?.classList.remove('is-dragging');
+        if (dragging) dragging.draggable = false;
+        dragging = null;
+    });
+
+    refresh();
+}
+
+/** Live previews for the product cover and gallery file inputs. */
+function initImagePreviews() {
+    const cover = document.querySelector('[data-cover-input]');
+    const coverBox = document.querySelector('[data-cover-preview]');
+    cover?.addEventListener('change', () => {
+        const file = cover.files[0];
+        if (!file) return;
+        coverBox.innerHTML = '';
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(file);
+        coverBox.appendChild(img);
+    });
+
+    const gallery = document.querySelector('[data-gallery-input]');
+    const galleryBox = document.querySelector('[data-gallery-preview]');
+    gallery?.addEventListener('change', () => {
+        galleryBox.innerHTML = '';
+        [...gallery.files].forEach((file) => {
+            const item = document.createElement('div');
+            item.className = 'gallery-item is-new';
+            const img = document.createElement('img');
+            img.src = URL.createObjectURL(file);
+            const tag = document.createElement('span');
+            tag.textContent = 'New';
+            item.append(img, tag);
+            galleryBox.appendChild(item);
+        });
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     // Auto-fill a slug field from its source (e.g. name -> slug) until the user edits the slug themselves.
     const source = document.querySelector('[data-slug-source]');
@@ -25,23 +182,8 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Specs key/value repeater.
-    const specsContainer = document.querySelector('[data-specs-rows]');
-    const specsTemplate = document.querySelector('[data-spec-row-template]');
-    const addSpecButton = document.querySelector('[data-add-spec-row]');
-
-    if (specsContainer && specsTemplate && addSpecButton) {
-        addSpecButton.addEventListener('click', () => {
-            const row = specsTemplate.content.firstElementChild.cloneNode(true);
-            specsContainer.appendChild(row);
-        });
-
-        specsContainer.addEventListener('click', (event) => {
-            const button = event.target.closest('[data-remove-row]');
-            if (!button) return;
-            button.closest('[data-spec-row]')?.remove();
-        });
-    }
+    initSpecs(document.querySelector('[data-specs]'));
+    initImagePreviews();
 
     // Product documents repeater.
     const documentsContainer = document.querySelector('[data-documents-rows]');

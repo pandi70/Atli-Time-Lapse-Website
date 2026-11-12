@@ -3,8 +3,7 @@
 namespace App\Providers;
 
 use App\Models\CompanySetting;
-use App\Models\PartnerApplication;
-use App\Models\QuoteRequest;
+use App\Support\AdminInbox;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
@@ -43,9 +42,9 @@ class AppServiceProvider extends ServiceProvider
     {
         View::composer('admin.*', function ($view): void {
             $view->with([
-                'settings' => CompanySetting::current(),
-                'newPartnerApplicationsCount' => PartnerApplication::where('status', 'new')->count(),
-                'newQuoteRequestsCount' => QuoteRequest::where('status', 'new')->count(),
+                'settings' => once(fn () => CompanySetting::current()),
+                'inboxCounts' => AdminInbox::newCounts(),
+                'inboxSources' => AdminInbox::sources(),
             ]);
         });
     }

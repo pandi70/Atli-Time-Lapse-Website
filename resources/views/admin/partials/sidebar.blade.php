@@ -1,5 +1,9 @@
 @php
     // [label, url, active route pattern, heroicon, badge count]
+    $inboxItems = collect($inboxSources)->map(fn ($source, $key) => [
+        $source['label'], route($source['route'].'.index'), $source['route'].'.*', $source['icon'], $inboxCounts[$key] ?? 0,
+    ])->values()->all();
+
     $navGroups = [
         'Main' => [
             ['Dashboard', route('admin.dashboard'), 'admin.dashboard', 'chart-pie', 0],
@@ -8,21 +12,28 @@
             ['Products', route('admin.products.index'), 'admin.products.*', 'camera', 0],
             ['Categories', route('admin.categories.index'), 'admin.categories.*', 'squares-2x2', 0],
         ],
-        'Leads' => [
-            ['Quote Requests', route('admin.quote-requests.index'), 'admin.quote-requests.*', 'document-text', $newQuoteRequestsCount],
-            ['Partner Applications', route('admin.partner-applications.index'), 'admin.partner-applications.*', 'briefcase', $newPartnerApplicationsCount],
-        ],
+        'Inbox' => $inboxItems,
         'Settings' => [
             ['Company Settings', route('admin.company-settings.edit'), 'admin.company-settings.*', 'building-office', 0],
             ['Email Configuration', route('admin.email-settings.edit'), 'admin.email-settings.*', 'envelope', 0],
             ['Regions', route('admin.regions.index'), 'admin.regions.*', 'globe-alt', 0],
+        ],
+        'Access' => [
+            ['Admin Users', route('admin.users.index'), 'admin.users.*', 'users', 0],
+            ['My Profile', route('admin.profile.edit'), 'admin.profile.*', 'user-circle', 0],
         ],
     ];
 @endphp
 
 <aside class="sidebar" id="sidebar">
     <a href="{{ route('admin.dashboard') }}" class="sidebar-brand">
-        <div class="brand-icon"><x-heroicon-s-camera /></div>
+        <div class="brand-icon">
+            @if ($settings->logo_path)
+                <img src="{{ asset('storage/'.$settings->logo_path) }}" alt="">
+            @else
+                <x-heroicon-s-camera />
+            @endif
+        </div>
         <div class="brand-text">
             <strong>{{ $settings->company_name }}</strong>
             <small>Admin Panel</small>
@@ -35,12 +46,16 @@
             @foreach ($items as [$label, $url, $pattern, $icon, $badge])
                 <a href="{{ $url }}" class="nav-item {{ request()->routeIs($pattern) ? 'active' : '' }}">
                     <span class="nav-icon"><x-dynamic-component :component="'heroicon-o-'.$icon" /></span>
-                    {{ $label }}
+                    <span class="nav-text">{{ $label }}</span>
                     @if ($badge > 0)
-                        <span class="badge-count">{{ $badge }}</span>
+                        <span class="badge-count">{{ $badge > 99 ? '99+' : $badge }}</span>
                     @endif
                 </a>
             @endforeach
         @endforeach
     </nav>
+
+    <a href="{{ route('home') }}" target="_blank" rel="noopener" class="sidebar-footer">
+        <x-heroicon-o-globe-alt /> <span>Open website</span> <x-heroicon-o-arrow-top-right-on-square class="ext" />
+    </a>
 </aside>

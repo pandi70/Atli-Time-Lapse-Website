@@ -25,12 +25,12 @@
     </div>
 
     <section class="mx-auto max-w-7xl px-6 py-16 lg:py-20">
-        <div class="grid gap-14 lg:grid-cols-12">
-            <div class="lg:col-span-7" data-product-gallery>
-                <div class="lg:sticky lg:top-28">
-                    <div class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[2rem] bg-white ring-1 ring-stone-200">
+        <div class="grid gap-10 lg:grid-cols-12 lg:gap-14">
+            <div class="lg:col-span-6" data-product-gallery>
+                <div class="mx-auto max-w-xl lg:sticky lg:top-28 lg:max-w-none">
+                    <div class="flex aspect-[4/3] max-h-[min(30rem,calc(100vh-12rem))] w-full items-center justify-center overflow-hidden rounded-[2rem] bg-white p-4 ring-1 ring-stone-200">
                         @if (count($product->all_images))
-                            <img data-gallery-main src="{{ asset('storage/'.$product->all_images[0]) }}" alt="{{ $product->name }}" class="size-full object-contain" fetchpriority="high">
+                            <img data-gallery-main src="{{ asset('storage/'.$product->all_images[0]) }}" alt="{{ $product->name }}" class="size-full rounded-2xl object-contain" fetchpriority="high">
                         @else
                             <x-heroicon-o-cube class="size-20 text-stone-300" />
                         @endif
@@ -49,7 +49,7 @@
                 </div>
             </div>
 
-            <div class="lg:col-span-5">
+            <div class="lg:col-span-6">
                 <p class="eyebrow text-brand-700">{{ $product->category->name }}</p>
                 <h1 class="mt-4 font-display text-5xl font-semibold text-stone-900 sm:text-6xl">{{ $product->name }}</h1>
                 @if ($tagline)
