@@ -55,6 +55,40 @@ class AdminInbox
         });
     }
 
+    /**
+     * New items for the notification bell: like newCounts(), but only those received
+     * after the admin last pressed "Clear all".
+     */
+    public static function notificationCounts(?\DateTimeInterface $clearedAt): array
+    {
+        if (! $clearedAt) {
+            return static::newCounts();
+        }
+
+        try {
+            return collect(static::sources())
+                ->map(fn ($source) => $source['model']::unread()->where('created_at', '>', $clearedAt)->count())
+                ->all();
+        } catch (\Throwable) {
+            return array_fill_keys(array_keys(static::sources()), 0);
+        }
+    }
+
+    /** Remember the list URL (status, search, page) so a record's Back link returns to it. */
+    public static function rememberListUrl(string $key): void
+    {
+        session()->put("inbox_list_url.{$key}", request()->fullUrl());
+    }
+
+    /** The list to go back to: the remembered filtered list, or the plain list. */
+    public static function listUrl(string $key): string
+    {
+        $base = route(static::sources()[$key]['route'].'.index');
+        $remembered = session("inbox_list_url.{$key}");
+
+        return is_string($remembered) && str_starts_with($remembered, $base) ? $remembered : $base;
+    }
+
     public static function totalNew(): int
     {
         return array_sum(static::newCounts());

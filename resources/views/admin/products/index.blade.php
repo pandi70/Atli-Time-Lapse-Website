@@ -7,7 +7,8 @@
         :create-route="route('admin.products.create')" create-label="New Product" />
 
     <div class="card">
-        <x-admin.toolbar :search="$search" placeholder="Search products…" />
+        <x-admin.status-tabs :statuses="$statusLabels" :counts="$statusCounts" :current="$status" :total="$allCount" />
+        <x-admin.toolbar :search="$search" placeholder="Search products by name or SKU…" />
         <div class="table-wrap">
             <table>
                 <thead>
@@ -21,7 +22,7 @@
                                 @if ($product->image)
                                     <img src="{{ asset('storage/'.$product->image) }}" alt="" class="thumb">
                                 @else
-                                    <span class="thumb-empty"><x-heroicon-o-photo /></span>
+                                    <span class="thumb-empty"><x-admin.icon name="photo" /></span>
                                 @endif
                             </td>
                             <td><a class="link" href="{{ route('admin.products.edit', $product) }}">{{ $product->name }}</a></td>
@@ -39,13 +40,13 @@
                                 <span class="badge {{ $product->is_active ? 'badge-green' : 'badge-gray' }}">{{ $product->is_active ? 'Active' : 'Hidden' }}</span>
                             </td>
                             <td class="nowrap" style="text-align:right">
-                                <a href="{{ route('products.show', $product) }}" target="_blank" class="btn btn-light btn-sm" title="View on site"><x-heroicon-o-eye /></a>
-                                <a href="{{ route('admin.products.edit', $product) }}" class="btn btn-edit btn-sm" title="Edit"><x-heroicon-o-pencil /></a>
+                                <a href="{{ route('products.show', $product) }}" target="_blank" class="btn btn-light btn-sm" title="View on site"><x-admin.icon name="eye" /></a>
+                                <a href="{{ route('admin.products.edit', $product) }}" class="btn btn-edit btn-sm" title="Edit"><x-admin.icon name="pencil" /></a>
                                 <x-admin.delete-button :action="route('admin.products.destroy', $product)" />
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="9"><div class="empty"><x-heroicon-o-camera />No products yet.</div></td></tr>
+                        <tr><td colspan="9"><div class="empty"><x-admin.icon name="camera" />No products yet.</div></td></tr>
                     @endforelse
                 </tbody>
             </table>

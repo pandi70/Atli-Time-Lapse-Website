@@ -21,12 +21,12 @@
                             <td>{{ $region->sort_order }}</td>
                             <td><span class="badge {{ $region->is_active ? 'badge-green' : 'badge-gray' }}">{{ $region->is_active ? 'Active' : 'Inactive' }}</span></td>
                             <td class="nowrap" style="text-align:right">
-                                <a href="{{ route('admin.regions.edit', $region) }}" class="btn btn-edit btn-sm" title="Edit"><x-heroicon-o-pencil /></a>
+                                <a href="{{ route('admin.regions.edit', $region) }}" class="btn btn-edit btn-sm" title="Edit"><x-admin.icon name="pencil" /></a>
                                 <x-admin.delete-button :action="route('admin.regions.destroy', $region)" />
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5"><div class="empty"><x-heroicon-o-globe-alt />No regions yet.</div></td></tr>
+                        <tr><td colspan="5"><div class="empty"><x-admin.icon name="globe-alt" />No regions yet.</div></td></tr>
                     @endforelse
                 </tbody>
             </table>

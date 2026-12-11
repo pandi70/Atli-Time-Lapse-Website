@@ -7,11 +7,13 @@ use App\Models\CompanySetting;
 use App\Models\Product;
 use App\Models\ServiceRequest;
 use App\Models\WarrantyRegistration;
+use App\Support\FormRules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class SupportFormController extends Controller
@@ -31,23 +33,27 @@ class SupportFormController extends Controller
     public function storeWarranty(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255'],
-            'phone' => ['required', 'string', 'max:50'],
-            'company' => ['nullable', 'string', 'max:255'],
-            'model' => ['required', 'string', 'max:255'],
-            'serial_number' => ['required', 'string', 'max:100'],
-            'purchase_date' => ['required', 'date', 'before_or_equal:today'],
-            'purchased_from' => ['required', 'string', 'max:255'],
-            'invoice_number' => ['nullable', 'string', 'max:100'],
-        ]);
+            'first_name' => FormRules::personName(),
+            'last_name' => FormRules::personName(),
+            'email' => FormRules::email(),
+            'phone' => FormRules::mobile(),
+            'company' => FormRules::orgName(required: false),
+            'model' => ['required', 'string', Rule::in($this->cameras()->all())],
+            'serial_number' => ['required', 'string', 'min:4', 'max:50', 'regex:'.FormRules::SERIAL],
+            'purchase_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:2018-01-01', 'before_or_equal:today'],
+            'purchased_from' => FormRules::orgName(),
+            'invoice_number' => ['nullable', 'string', 'max:50', 'regex:'.FormRules::INVOICE],
+            'hp_website' => FormRules::honeypot(),
+        ], FormRules::messages(), ['model' => 'camera model', 'phone' => 'mobile number']);
+        unset($data['hp_website']);
+        $data['name'] = $data['first_name'].' '.$data['last_name'];
 
         WarrantyRegistration::create($data + ['status' => 'new']);
 
         $this->send("New warranty registration: {$data['model']} ({$data['serial_number']})", $data['email'], [
             'Name' => $data['name'],
             'Email' => $data['email'],
-            'Phone' => $data['phone'],
+            'Mobile' => $data['phone'],
             'Company' => $data['company'] ?? null,
             'Camera model' => $data['model'],
             'Serial number' => $data['serial_number'],
@@ -57,7 +63,7 @@ class SupportFormController extends Controller
         ]);
 
         return redirect()->route('warranty')
-            ->with('status', "Thanks {$data['name']}, your {$data['model']} is registered. Keep your purchase invoice, you'll need it for any warranty claim.");
+            ->with('status', "Thanks {$data['first_name']}, your {$data['model']} is registered. Keep your purchase invoice, you'll need it for any warranty claim.");
     }
 
     public function service(): View
@@ -71,22 +77,26 @@ class SupportFormController extends Controller
     public function storeService(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255'],
-            'phone' => ['required', 'string', 'max:50'],
-            'request_type' => ['required', 'in:'.implode(',', self::SERVICE_TYPES)],
-            'model' => ['nullable', 'string', 'max:255'],
-            'serial_number' => ['nullable', 'string', 'max:100'],
-            'location' => ['nullable', 'string', 'max:255'],
-            'message' => ['required', 'string', 'max:5000'],
-        ]);
+            'first_name' => FormRules::personName(),
+            'last_name' => FormRules::personName(),
+            'email' => FormRules::email(),
+            'phone' => FormRules::mobile(),
+            'request_type' => ['required', 'string', Rule::in(self::SERVICE_TYPES)],
+            'model' => ['nullable', 'string', Rule::in($this->cameras()->all())],
+            'serial_number' => ['nullable', 'string', 'min:4', 'max:50', 'regex:'.FormRules::SERIAL],
+            'location' => ['nullable', 'string', 'min:2', 'max:255'],
+            'message' => FormRules::message(),
+            'hp_website' => FormRules::honeypot(),
+        ], FormRules::messages(), ['model' => 'camera model', 'request_type' => 'request type', 'phone' => 'mobile number']);
+        unset($data['hp_website']);
+        $data['name'] = $data['first_name'].' '.$data['last_name'];
 
         ServiceRequest::create($data + ['status' => 'new']);
 
         $this->send("New service request: {$data['request_type']}", $data['email'], [
             'Name' => $data['name'],
             'Email' => $data['email'],
-            'Phone' => $data['phone'],
+            'Mobile' => $data['phone'],
             'Request type' => $data['request_type'],
             'Camera model' => $data['model'] ?? null,
             'Serial number' => $data['serial_number'] ?? null,
@@ -95,7 +105,7 @@ class SupportFormController extends Controller
         ]);
 
         return redirect()->route('service')
-            ->with('status', "Thanks {$data['name']}, we've received your service request and will contact you shortly.");
+            ->with('status', "Thanks {$data['first_name']}, we've received your service request and will contact you shortly.");
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\FormRules;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use Illuminate\Http\RedirectResponse;
@@ -61,10 +62,10 @@ class CategoryController extends Controller
     private function validated(Request $request, ?Category $category = null): array
     {
         return $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', Rule::unique('categories', 'slug')->ignore($category?->id)],
-            'description' => ['nullable', 'string'],
-            'sort_order' => ['required', 'integer'],
-        ]);
+            'name' => ['required', 'string', 'min:2', 'max:100', Rule::unique('categories', 'name')->ignore($category?->id)],
+            'slug' => ['required', 'string', 'min:2', 'max:100', 'regex:'.FormRules::SLUG, Rule::unique('categories', 'slug')->ignore($category?->id)],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'sort_order' => ['required', 'integer', 'min:0', 'max:9999'],
+        ], FormRules::messages());
     }
 }

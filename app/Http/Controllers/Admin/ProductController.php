@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\FormRules;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
@@ -18,10 +19,19 @@ class ProductController extends Controller
     public function index(Request $request): View
     {
         $search = $request->string('search')->trim()->toString();
+        $filters = [
+            'featured' => fn ($query) => $query->where('is_featured', true),
+            'active' => fn ($query) => $query->where('is_active', true),
+            'hidden' => fn ($query) => $query->where('is_active', false),
+        ];
+        $status = array_key_exists($request->query('status'), $filters) ? $request->query('status') : '';
 
-        $products = Product::query()
+        $searched = Product::query()->when($search, fn ($query) => $query->where(fn ($q) => $q
+            ->where('name', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%")));
+
+        $products = (clone $searched)
             ->with('category')
-            ->when($search, fn ($query) => $query->where('name', 'like', "%{$search}%"))
+            ->when($status, $filters[$status] ?? fn ($query) => $query)
             ->orderBy('name')
             ->paginate(10)
             ->withQueryString();
@@ -29,6 +39,11 @@ class ProductController extends Controller
         return view('admin.products.index', [
             'products' => $products,
             'search' => $search,
+            'status' => $status,
+            'statusLabels' => ['featured' => 'Featured', 'active' => 'Live', 'hidden' => 'Hidden'],
+            // "All" = total; the other tabs overlap (a product can be featured and live), so pass the total separately.
+            'statusCounts' => collect($filters)->map(fn ($filter) => $filter(clone $searched)->count())->all(),
+            'allCount' => (clone $searched)->count(),
         ]);
     }
 
@@ -123,19 +138,35 @@ class ProductController extends Controller
     {
         return $request->validate([
             'category_id' => ['required', 'exists:categories,id'],
-            'name' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', Rule::unique('products', 'slug')->ignore($product?->id)],
-            'sku' => ['nullable', 'string', 'max:255'],
-            'price_prefix' => ['nullable', 'string', 'max:255'],
-            'price' => ['required', 'numeric', 'min:0'],
-            'sale_price' => ['nullable', 'numeric', 'min:0'],
+            'name' => ['required', 'string', 'min:2', 'max:150'],
+            'slug' => ['required', 'string', 'min:2', 'max:150', 'regex:'.FormRules::SLUG, Rule::unique('products', 'slug')->ignore($product?->id)],
+            'sku' => ['nullable', 'string', 'max:50', 'regex:'.FormRules::SKU, Rule::unique('products', 'sku')->ignore($product?->id)],
+            'price_prefix' => ['nullable', 'string', 'max:20'],
+            'price' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999'],
+            'sale_price' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'lt:price'],
             'short_description' => ['nullable', 'string', 'max:1000'],
-            'description' => ['nullable', 'string'],
-            'image' => ['nullable', 'image', 'max:5120'],
-            'gallery.*' => ['nullable', 'image', 'max:5120'],
+            'description' => ['nullable', 'string', 'max:20000'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120', 'dimensions:min_width=200,min_height=200'],
+            'gallery' => ['nullable', 'array', 'max:12'],
+            'gallery.*' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'remove_gallery' => ['nullable', 'array'],
-            'remove_gallery.*' => ['string'],
-            'sort_order' => ['required', 'integer'],
+            'remove_gallery.*' => ['string', 'max:255'],
+            'specs_keys' => ['nullable', 'array', 'max:60'],
+            'specs_keys.*' => ['nullable', 'string', 'max:100'],
+            'specs_values' => ['nullable', 'array', 'max:60'],
+            'specs_values.*' => ['nullable', 'string', 'max:255'],
+            'documents' => ['nullable', 'array', 'max:20'],
+            'documents.*.label' => ['nullable', 'string', 'max:150'],
+            'documents.*.file' => ['nullable', 'file', 'mimes:pdf,zip,doc,docx,xls,xlsx,jpg,jpeg,png,apk,exe,dmg', 'max:51200'],
+            'sort_order' => ['required', 'integer', 'min:0', 'max:9999'],
+        ], FormRules::messages() + [
+            'sale_price.lt' => 'The sale price must be lower than the regular price.',
+            'image.dimensions' => 'The cover image must be at least 200 × 200 pixels.',
+            'documents.*.file.mimes' => 'Documents must be PDF, ZIP, Word, Excel, image or installer files.',
+            'documents.*.file.max' => 'Each document may not be larger than 50 MB.',
+        ], [
+            'category_id' => 'category', 'sku' => 'SKU', 'specs_keys.*' => 'spec name', 'specs_values.*' => 'spec value',
+            'gallery.*' => 'gallery image', 'documents.*.label' => 'document label', 'documents.*.file' => 'document file',
         ]) + [
             'is_featured' => $request->boolean('is_featured'),
             'is_active' => $request->boolean('is_active'),

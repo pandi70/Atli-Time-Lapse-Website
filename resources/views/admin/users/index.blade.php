@@ -29,14 +29,14 @@
                             <td class="muted">{{ $user->email }}</td>
                             <td class="muted nowrap">{{ $user->created_at?->format('d M Y') }}</td>
                             <td class="nowrap" style="text-align:right">
-                                <a href="{{ route('admin.users.edit', $user) }}" class="btn btn-edit btn-sm" title="Edit"><x-heroicon-o-pencil /></a>
+                                <a href="{{ route('admin.users.edit', $user) }}" class="btn btn-edit btn-sm" title="Edit"><x-admin.icon name="pencil" /></a>
                                 @unless ($user->is(auth()->user()))
                                     <x-admin.delete-button :action="route('admin.users.destroy', $user)" message="Remove this admin? They will no longer be able to sign in." />
                                 @endunless
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="4"><div class="empty"><x-heroicon-o-users />No users match your search.</div></td></tr>
+                        <tr><td colspan="4"><div class="empty"><x-admin.icon name="users" />No users match your search.</div></td></tr>
                     @endforelse
                 </tbody>
             </table>

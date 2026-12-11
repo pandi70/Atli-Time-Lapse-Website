@@ -15,7 +15,7 @@
     <x-page-hero eyebrow="Support · Set-up" title="Set up your ATLI camera"
         lead="From unboxing to your first scheduled shoot in six steps." />
 
-    <section class="mx-auto max-w-4xl px-6 py-20">
+    <section class="mx-auto max-w-4xl px-6 py-10">
         <ol class="relative space-y-12 border-l border-stone-200 pl-10">
             @foreach ($steps as $i => [$heading, $text, $link, $linkLabel])
                 <li class="relative">
@@ -29,7 +29,7 @@
             @endforeach
         </ol>
 
-        <div class="mt-20 grid gap-6 sm:grid-cols-3">
+        <div class="mt-7 grid gap-6 sm:grid-cols-3">
             <a href="{{ route('faq') }}#interval" class="rounded-2xl border border-stone-200 p-6 hover:border-brand-400">
                 <x-heroicon-o-clock class="size-6 text-brand-700" />
                 <p class="mt-3 font-medium text-stone-900">Best timelapse interval</p>
@@ -44,7 +44,7 @@
             </a>
         </div>
 
-        <div class="mt-12 rounded-2xl bg-stone-950 p-8 text-white sm:flex sm:items-center sm:justify-between">
+        <div class="mt-8 rounded-2xl bg-stone-950 p-8 text-white sm:flex sm:items-center sm:justify-between">
             <div>
                 <h2 class="font-display text-xl">Prefer us to install it?</h2>
                 <p class="mt-1 text-sm text-stone-400">Our team handles site survey, mounting, power and network setup.</p>

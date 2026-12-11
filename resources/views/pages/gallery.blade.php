@@ -12,7 +12,7 @@
     <x-page-hero eyebrow="Industry · Gallery" title="Construction gallery"
         lead="Progress films captured on ATLI construction cameras. Months of work, compressed into minutes." />
 
-    <section class="mx-auto max-w-7xl px-6 py-20">
+    <section class="mx-auto max-w-7xl px-6 py-10">
         <div class="grid gap-10 md:grid-cols-2">
             @foreach ($videos as [$id, $name, $meta])
                 <figure>
@@ -28,7 +28,7 @@
             @endforeach
         </div>
 
-        <p class="mt-14 text-sm text-stone-600">
+        <p class="mt-8 text-sm text-stone-600">
             More projects in our <a href="{{ route('case-studies') }}" class="text-brand-700 underline">case studies</a>.
             @if ($settings->youtube_url)
                 Subscribe on <a href="{{ $settings->youtube_url }}" target="_blank" rel="noopener" class="text-brand-700 underline">YouTube</a> for new films.

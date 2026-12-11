@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\FormRules;
 use App\Http\Controllers\Controller;
 use App\Models\CompanySetting;
 use Illuminate\Http\RedirectResponse;
@@ -22,13 +23,18 @@ class EmailSettingController extends Controller
     {
         $data = $request->validate([
             'mail_mailer' => ['nullable', 'string', 'in:smtp,log'],
-            'mail_host' => ['nullable', 'string', 'max:255'],
-            'mail_port' => ['nullable', 'integer'],
+            'mail_host' => ['nullable', 'required_if:mail_mailer,smtp', 'string', 'max:255', 'regex:/^[A-Za-z0-9.-]+$/'],
+            'mail_port' => ['nullable', 'required_if:mail_mailer,smtp', 'integer', 'between:1,65535'],
             'mail_encryption' => ['nullable', 'string', 'in:tls,ssl,'],
             'mail_username' => ['nullable', 'string', 'max:255'],
             'mail_password' => ['nullable', 'string', 'max:255'],
-            'mail_from_address' => ['nullable', 'email', 'max:255'],
-            'mail_from_name' => ['nullable', 'string', 'max:255'],
+            'mail_from_address' => [...FormRules::email(required: false), 'required_if:mail_mailer,smtp'],
+            'mail_from_name' => ['nullable', 'string', 'min:2', 'max:100'],
+        ], FormRules::messages() + [
+            'mail_host.regex' => 'The SMTP host may only contain letters, digits, dots and hyphens (e.g. smtp.gmail.com).',
+            'mail_host.required_if' => 'The SMTP host is required when the mailer is SMTP.',
+            'mail_port.required_if' => 'The SMTP port is required when the mailer is SMTP.',
+            'mail_from_address.required_if' => 'The from address is required when the mailer is SMTP.',
         ]);
 
         if (blank($data['mail_password'])) {
@@ -43,7 +49,7 @@ class EmailSettingController extends Controller
     public function sendTest(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'recipient' => ['required', 'email'],
+            'recipient' => FormRules::email(),
         ]);
 
         try {

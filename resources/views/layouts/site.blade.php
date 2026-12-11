@@ -7,7 +7,7 @@
         ['T330', 't330', '1080P · 18650 batteries'],
     ];
     // The 7 header topics from the ATLI 2026 site map: Camera (mega menu), the
-    // four dropdowns below, then Blog and Partner Portal as direct links.
+    // four dropdowns below, then Blog and Become a Partner as direct links.
     $navMenus = [
         'Set-up' => [
             ['Set-up guide', route('setup'), 'Unbox to first shoot in 6 steps'],
@@ -36,7 +36,7 @@
     ];
     $navLinks = [
         ['Blog', route('blog')],
-        ['Partner Portal', route('become-a-partner')],
+        ['Become a Partner', route('become-a-partner')],
     ];
 
     // Which header item to highlight for the current page.
@@ -48,7 +48,7 @@
         'Industry' => ['solutions.*', 'case-studies', 'gallery'],
         'Shop & Commerce' => ['request-quote*', 'warranty*', 'service*'],
         'Blog' => ['blog'],
-        'Partner Portal' => ['become-a-partner*'],
+        'Become a Partner' => ['become-a-partner*'],
         'Contact' => ['contact*'],
     ];
     $activeSection = collect($sectionRoutes)->search(fn ($patterns) => request()->routeIs(...$patterns)) ?: null;
@@ -73,6 +73,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
+    @include('partials.gtm-head')
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ isset($title) ? $title.' | '.$settings->company_name : $settings->company_name.': Professional Time-Lapse Cameras' }}</title>
     <meta name="description" content="{{ $settings->tagline }}">
@@ -85,28 +86,29 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-white font-sans text-stone-900 antialiased">
-    {{-- Utility bar --}}
-    <div class="hidden bg-black text-xs text-stone-400 md:block">
-        <div class="mx-auto flex max-w-7xl items-center justify-between px-6 py-2">
-            <div class="flex items-center gap-6">
-                @if ($settings->phone)
-                    <a href="tel:{{ preg_replace('/[^\d+]/', '', $settings->phone) }}" class="flex items-center gap-1.5 transition hover:text-white"><x-heroicon-o-phone class="size-3.5" /> {{ $settings->phone }}</a>
-                @endif
-                @if ($waNumber)
-                    <a href="https://wa.me/{{ $waNumber }}" target="_blank" rel="noopener" class="flex items-center gap-1.5 transition hover:text-white"><x-heroicon-o-chat-bubble-left-right class="size-3.5" /> WhatsApp {{ $settings->whatsapp }}</a>
-                @endif
-                @if ($settings->support_email)
-                    <a href="mailto:{{ $settings->support_email }}" class="flex items-center gap-1.5 transition hover:text-white"><x-heroicon-o-envelope class="size-3.5" /> {{ $settings->support_email }}</a>
-                @endif
-            </div>
-            <div class="flex items-center gap-6">
-                <a href="{{ route('warranty') }}" class="transition hover:text-white">Warranty registration</a>
-                <a href="{{ route('contact') }}" class="transition {{ $activeSection === 'Contact' ? 'text-brand-300' : 'hover:text-white' }}">Contact</a>
+    @include('partials.gtm-body')
+    {{-- Contact bar + navbar stay fixed together at the top while scrolling --}}
+    <header class="sticky top-0 z-40 border-b border-white/10 bg-ink/90 text-white backdrop-blur-xl">
+        {{-- Utility bar --}}
+        <div class="hidden border-b border-white/5 bg-black text-xs text-stone-400 md:block">
+            <div class="mx-auto flex max-w-7xl items-center justify-between px-6 py-2">
+                <div class="flex items-center gap-6">
+                    @if ($settings->phone)
+                        <a href="tel:{{ $settings->dialNumber() }}" class="flex items-center gap-1.5 transition hover:text-white"><x-heroicon-o-phone class="size-3.5" /> {{ $settings->phone }}</a>
+                    @endif
+                    @if ($waNumber)
+                        <a href="https://wa.me/{{ $waNumber }}" target="_blank" rel="noopener" class="flex items-center gap-1.5 transition hover:text-white"><x-heroicon-o-chat-bubble-left-right class="size-3.5" /> WhatsApp {{ $settings->whatsapp }}</a>
+                    @endif
+                    @if ($settings->support_email)
+                        <a href="mailto:{{ $settings->support_email }}" class="flex items-center gap-1.5 transition hover:text-white"><x-heroicon-o-envelope class="size-3.5" /> {{ $settings->support_email }}</a>
+                    @endif
+                </div>
+                <div class="flex items-center gap-6">
+                    <a href="{{ route('warranty') }}" class="transition hover:text-white">Warranty registration</a>
+                    <a href="{{ route('contact') }}" class="transition {{ $activeSection === 'Contact' ? 'text-brand-300' : 'hover:text-white' }}">Contact</a>
+                </div>
             </div>
         </div>
-    </div>
-
-    <header class="sticky top-0 z-40 border-b border-white/10 bg-ink/90 text-white backdrop-blur-xl">
         <div class="mx-auto flex max-w-7xl items-center justify-between gap-6 px-6 py-4">
             <a href="{{ route('home') }}" class="flex shrink-0 items-baseline gap-2" aria-label="{{ $settings->company_name }} home">
                 @if ($settings->logo_path ?? false)
@@ -221,7 +223,7 @@
             </div>
         </div>
 
-        <div class="relative mx-auto grid max-w-7xl gap-12 px-6 py-16 sm:grid-cols-2 lg:grid-cols-6">
+        <div class="relative mx-auto grid max-w-7xl gap-10 px-6 py-12 sm:grid-cols-2 lg:grid-cols-6">
             <div class="lg:col-span-2">
                 <a href="{{ route('home') }}" class="flex items-baseline gap-2">
                     @if ($settings->logo_path ?? false)
@@ -242,7 +244,7 @@
                         <li class="flex items-start gap-3"><x-heroicon-o-envelope class="mt-0.5 size-4 shrink-0 text-brand-400" /> <a href="mailto:{{ $settings->support_email }}" class="hover:text-white">{{ $settings->support_email }}</a></li>
                     @endif
                     @if ($settings->phone)
-                        <li class="flex items-start gap-3"><x-heroicon-o-phone class="mt-0.5 size-4 shrink-0 text-brand-400" /> <a href="tel:{{ preg_replace('/[^\d+]/', '', $settings->phone) }}" class="hover:text-white">{{ $settings->phone }}</a></li>
+                        <li class="flex items-start gap-3"><x-heroicon-o-phone class="mt-0.5 size-4 shrink-0 text-brand-400" /> <a href="tel:{{ $settings->dialNumber() }}" class="hover:text-white">{{ $settings->phone }}</a></li>
                     @endif
                     @if ($waNumber)
                         <li class="flex items-start gap-3"><x-heroicon-o-chat-bubble-left-right class="mt-0.5 size-4 shrink-0 text-brand-400" /> <a href="https://wa.me/{{ $waNumber }}" class="hover:text-white" rel="noopener" target="_blank">WhatsApp: {{ $settings->whatsapp }}</a></li>
@@ -268,40 +270,45 @@
             @endforeach
 
             {{-- Mini contact form --}}
-            <div id="footer-contact" class="scroll-mt-24 sm:col-span-2">
+            <div id="footer-contact" class="scroll-mt-24 md:scroll-mt-32 sm:col-span-2">
                 <h3 class="eyebrow text-stone-500">Quick enquiry</h3>
                 <p class="mt-5 text-sm">Send us a message and the ATLI India team will get back to you.</p>
 
-                @if (session('footer_status'))
-                    <p class="mt-5 flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
-                        <x-heroicon-o-check-circle class="mt-0.5 size-4 shrink-0" /> {{ session('footer_status') }}
-                    </p>
-                @else
                     @php $footerErrors = $errors->footer; @endphp
-                    <form method="POST" action="{{ route('contact.store') }}" class="mt-5 space-y-3">
+                    <form method="POST" action="{{ route('contact.store') }}" class="mt-5 space-y-3" data-validate novalidate>
                         @csrf
                         <input type="hidden" name="source" value="footer">
+                        <x-honeypot />
                         <div class="grid gap-3 sm:grid-cols-2">
                             <div>
-                                <label for="footer-name" class="sr-only">Your name</label>
-                                <input id="footer-name" type="text" name="name" value="{{ $footerErrors->any() ? old('name') : '' }}" required maxlength="255" placeholder="Your name"
-                                    class="w-full rounded-xl border bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-stone-500 focus:border-brand-400 focus:outline-none {{ $footerErrors->has('name') ? 'border-red-400' : 'border-white/15' }}">
+                                <label for="footer-first_name" class="sr-only">First name</label>
+                                <input id="footer-first_name" type="text" name="first_name" value="{{ $footerErrors->any() ? old('first_name') : '' }}" required minlength="2" maxlength="40" pattern="{{ \App\Support\FormRules::HTML['person'] }}" data-msg-pattern="Use letters, spaces, dots, apostrophes and hyphens only." autocomplete="given-name" placeholder="First name"
+                                    class="w-full rounded-xl border bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-stone-500 focus:border-brand-400 focus:outline-none {{ $footerErrors->has('first_name') ? 'border-red-400' : 'border-white/15' }}">
+                            </div>
+                            <div>
+                                <label for="footer-last_name" class="sr-only">Last name</label>
+                                <input id="footer-last_name" type="text" name="last_name" value="{{ $footerErrors->any() ? old('last_name') : '' }}" required minlength="2" maxlength="40" pattern="{{ \App\Support\FormRules::HTML['person'] }}" data-msg-pattern="Use letters, spaces, dots, apostrophes and hyphens only." autocomplete="family-name" placeholder="Last name"
+                                    class="w-full rounded-xl border bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-stone-500 focus:border-brand-400 focus:outline-none {{ $footerErrors->has('last_name') ? 'border-red-400' : 'border-white/15' }}">
                             </div>
                             <div>
                                 <label for="footer-email" class="sr-only">Email address</label>
-                                <input id="footer-email" type="email" name="email" value="{{ $footerErrors->any() ? old('email') : '' }}" required maxlength="255" placeholder="Email address"
+                                <input id="footer-email" type="email" name="email" value="{{ $footerErrors->any() ? old('email') : '' }}" required maxlength="150" pattern="{{ \App\Support\FormRules::HTML['email'] }}" data-msg-pattern="Enter a valid email address, e.g. name@company.com." autocomplete="email" inputmode="email" placeholder="Email address"
                                     class="w-full rounded-xl border bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-stone-500 focus:border-brand-400 focus:outline-none {{ $footerErrors->has('email') ? 'border-red-400' : 'border-white/15' }}">
+                            </div>
+                            <div>
+                                <label for="footer-phone" class="sr-only">Mobile number</label>
+                                <input id="footer-phone" type="tel" name="phone" value="{{ $footerErrors->any() ? old('phone') : '' }}" required maxlength="20" pattern="{{ \App\Support\FormRules::HTML['mobile'] }}" data-msg-pattern="Enter a valid mobile number with 10 to 15 digits." data-digits="10-15" autocomplete="tel" inputmode="tel" placeholder="Mobile number"
+                                    class="w-full rounded-xl border bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-stone-500 focus:border-brand-400 focus:outline-none {{ $footerErrors->has('phone') ? 'border-red-400' : 'border-white/15' }}">
                             </div>
                         </div>
                         <label for="footer-message" class="sr-only">Message</label>
-                        <textarea id="footer-message" name="message" rows="3" required maxlength="5000" placeholder="How can we help? e.g. camera for a 2-year building project"
+                        <textarea id="footer-message" name="message" rows="3" required minlength="10" maxlength="5000" placeholder="How can we help? e.g. camera for a 2-year building project"
                             class="w-full resize-none rounded-xl border bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-stone-500 focus:border-brand-400 focus:outline-none {{ $footerErrors->has('message') ? 'border-red-400' : 'border-white/15' }}">{{ $footerErrors->any() ? old('message') : '' }}</textarea>
                         @if ($footerErrors->any())
                             <p class="text-xs text-red-400">{{ $footerErrors->first() }}</p>
                         @endif
                         <button type="submit" class="btn btn-primary !px-6 !py-2.5">Send message <x-heroicon-o-paper-airplane class="size-4" /></button>
                     </form>
-                @endif
             </div>
         </div>
         <div class="relative border-t border-white/10">
@@ -325,9 +332,10 @@
         </a>
     @endif
 
-    @if (session('footer_status') || $errors->footer->any())
-        {{-- After a footer enquiry, bring the visitor back down to its result. --}}
+    @if ($errors->footer->any())
+        {{-- After a failed footer enquiry, bring the visitor back down to the errors. --}}
         <script>document.getElementById('footer-contact')?.scrollIntoView();</script>
     @endif
+    @include('partials.toast')
 </body>
 </html>

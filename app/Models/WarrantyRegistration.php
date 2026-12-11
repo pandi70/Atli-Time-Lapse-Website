@@ -12,7 +12,7 @@ class WarrantyRegistration extends Model
     public const STATUSES = ['new' => 'New', 'verified' => 'Verified', 'rejected' => 'Rejected'];
 
     protected $fillable = [
-        'name', 'email', 'phone', 'company', 'model', 'serial_number', 'purchase_date', 'purchased_from',
+        'name', 'first_name', 'last_name', 'email', 'phone', 'company', 'model', 'serial_number', 'purchase_date', 'purchased_from',
         'invoice_number', 'status', 'admin_notes',
     ];
 
@@ -47,7 +47,7 @@ class WarrantyRegistration extends Model
             'Name' => $this->name,
             'Company' => $this->company,
             'Email' => $this->email,
-            'Phone' => $this->phone,
+            'Mobile' => $this->phone,
             'Camera model' => $this->model,
             'Serial number' => $this->serial_number,
             'Purchase date' => $this->purchase_date?->format('d M Y'),

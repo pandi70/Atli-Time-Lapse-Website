@@ -35,7 +35,7 @@
     <x-page-hero eyebrow="Support · Camera comparison" title="ATL Series camera comparison"
         lead="All three ATL Series cameras share an IP67 aluminium housing, a 110° lens, remote control from the app or PC, automatic cloud sync and scheduled capture. Here's where they differ." />
 
-    <section class="mx-auto max-w-7xl px-6 py-20">
+    <section class="mx-auto max-w-7xl px-6 py-10">
         <div class="grid gap-6 md:grid-cols-3">
             @foreach ([
                 ['Remote site, no Wi-Fi?', 'ATL4500G', 'atl4500g', 'Independent 4G LTE plus 4K. Insert a data SIM and the camera uploads on its own.'],
@@ -51,11 +51,14 @@
             @endforeach
         </div>
 
-        <div class="mt-16 overflow-x-auto rounded-2xl border border-stone-200">
+        <p class="mt-7 flex items-center gap-1.5 text-xs text-stone-500 md:hidden" aria-hidden="true">
+            <x-heroicon-o-arrows-right-left class="size-4" /> Swipe the table sideways to see every model.
+        </p>
+        <div class="mt-2 overflow-x-auto rounded-2xl border border-stone-200 md:mt-7" tabindex="0" role="region" aria-label="Camera comparison table">
             <table class="w-full min-w-[640px] text-left text-sm">
                 <thead class="bg-stone-50">
                     <tr>
-                        <th class="px-5 py-4 font-medium text-stone-500">Specification</th>
+                        <th class="sticky left-0 z-10 bg-stone-50 px-5 py-4 font-medium text-stone-500 shadow-[6px_0_8px_-6px_rgba(0,0,0,0.15)]">Specification</th>
                         @foreach ($models as $slug => $name)
                             <th class="px-5 py-4"><a href="{{ route('products.show', $slug) }}" class="font-display text-base text-stone-900 hover:text-brand-700">{{ $name }}</a></th>
                         @endforeach
@@ -64,7 +67,7 @@
                 <tbody class="divide-y divide-stone-200">
                     @foreach ($rows as $label => $values)
                         <tr>
-                            <th class="px-5 py-3 font-medium text-stone-500">{{ $label }}</th>
+                            <th scope="row" class="sticky left-0 z-10 bg-white px-5 py-3 font-medium text-stone-500 shadow-[6px_0_8px_-6px_rgba(0,0,0,0.15)]">{{ $label }}</th>
                             @foreach ($values as $value)
                                 <td class="px-5 py-3 text-stone-800">{{ $value }}</td>
                             @endforeach
@@ -74,7 +77,7 @@
             </table>
         </div>
 
-        <div class="mt-12 grid gap-8 md:grid-cols-2">
+        <div class="mt-8 grid gap-8 md:grid-cols-2">
             <div class="rounded-2xl bg-stone-50 p-7">
                 <h2 class="font-display text-xl text-stone-900">ATL4500G vs ATL4500</h2>
                 <p class="mt-3 text-sm leading-relaxed text-stone-600">Same 4K camera. The ATL4500G adds a 4G LTE Cat 4 cellular module (Micro-SIM, carrier-unlocked), so it can upload and be managed remotely from sites with no Wi-Fi at all. The cellular module can't be added to an ATL4500 later, so choose up front.</p>
@@ -85,7 +88,7 @@
             </div>
         </div>
 
-        <p class="mt-12 text-sm text-stone-600">
+        <p class="mt-8 text-sm text-stone-600">
             Looking at an off-grid or battery camera instead? See the <a href="{{ route('products.show', 'x500') }}" class="text-brand-700 underline">X500</a> and <a href="{{ route('products.show', 't330') }}" class="text-brand-700 underline">T330</a>, or take the <a href="{{ route('choose-camera') }}" class="text-brand-700 underline">camera selector</a>.
         </p>
     </section>

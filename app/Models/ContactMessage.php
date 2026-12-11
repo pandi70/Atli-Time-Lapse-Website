@@ -12,7 +12,7 @@ class ContactMessage extends Model
 
     public const STATUSES = ['new' => 'New', 'replied' => 'Replied', 'closed' => 'Closed'];
 
-    protected $fillable = ['name', 'email', 'message', 'source', 'status', 'admin_notes'];
+    protected $fillable = ['name', 'first_name', 'last_name', 'phone', 'email', 'message', 'source', 'status', 'admin_notes'];
 
     public function inboxTitle(): string
     {
@@ -44,6 +44,7 @@ class ContactMessage extends Model
         return [
             'Name' => $this->name,
             'Email' => $this->email,
+            'Mobile' => $this->phone,
             'Sent from' => $this->source === 'footer' ? 'Website footer form' : 'Contact page',
         ];
     }

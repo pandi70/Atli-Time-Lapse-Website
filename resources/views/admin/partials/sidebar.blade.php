@@ -1,7 +1,8 @@
 @php
     // [label, url, active route pattern, heroicon, badge count]
+    // Inbox items show no count badge in the sidebar; new items are shown by the bell and the dashboard.
     $inboxItems = collect($inboxSources)->map(fn ($source, $key) => [
-        $source['label'], route($source['route'].'.index'), $source['route'].'.*', $source['icon'], $inboxCounts[$key] ?? 0,
+        $source['label'], route($source['route'].'.index'), $source['route'].'.*', $source['icon'], 0,
     ])->values()->all();
 
     $navGroups = [
@@ -31,7 +32,7 @@
             @if ($settings->logo_path)
                 <img src="{{ asset('storage/'.$settings->logo_path) }}" alt="">
             @else
-                <x-heroicon-s-camera />
+                <x-admin.icon name="camera" />
             @endif
         </div>
         <div class="brand-text">
@@ -45,7 +46,7 @@
             <div class="nav-label">{{ $group }}</div>
             @foreach ($items as [$label, $url, $pattern, $icon, $badge])
                 <a href="{{ $url }}" class="nav-item {{ request()->routeIs($pattern) ? 'active' : '' }}">
-                    <span class="nav-icon"><x-dynamic-component :component="'heroicon-o-'.$icon" /></span>
+                    <span class="nav-icon"><x-admin.icon :name="$icon" /></span>
                     <span class="nav-text">{{ $label }}</span>
                     @if ($badge > 0)
                         <span class="badge-count">{{ $badge > 99 ? '99+' : $badge }}</span>
@@ -56,6 +57,6 @@
     </nav>
 
     <a href="{{ route('home') }}" target="_blank" rel="noopener" class="sidebar-footer">
-        <x-heroicon-o-globe-alt /> <span>Open website</span> <x-heroicon-o-arrow-top-right-on-square class="ext" />
+        <x-admin.icon name="globe-alt" /> <span>Open website</span> <x-admin.icon name="arrow-top-right-on-square" class="ext" />
     </a>
 </aside>

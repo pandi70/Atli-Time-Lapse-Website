@@ -4,6 +4,6 @@
     @csrf
     @method('DELETE')
     <button type="submit" class="btn btn-danger {{ $label ? '' : 'btn-sm' }}" title="Delete">
-        <x-heroicon-o-trash /> {{ $label }}
+        <x-admin.icon name="trash" /> {{ $label }}
     </button>
 </form>

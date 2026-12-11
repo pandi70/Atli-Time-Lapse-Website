@@ -4,6 +4,7 @@
     <h2>New partner application</h2>
     <p><strong>Company:</strong> {{ $application->company_name }}</p>
     <p><strong>Contact:</strong> {{ $application->name }} ({{ $application->business_email }})</p>
+    @if ($application->phone)<p><strong>Mobile:</strong> {{ $application->phone }}</p>@endif
     @if ($application->website)
         <p><strong>Website:</strong> {{ $application->website }}</p>
     @endif

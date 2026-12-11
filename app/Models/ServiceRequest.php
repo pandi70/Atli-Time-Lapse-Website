@@ -13,7 +13,7 @@ class ServiceRequest extends Model
     public const STATUSES = ['new' => 'New', 'in_progress' => 'In progress', 'resolved' => 'Resolved', 'closed' => 'Closed'];
 
     protected $fillable = [
-        'name', 'email', 'phone', 'request_type', 'model', 'serial_number', 'location', 'message', 'status', 'admin_notes',
+        'name', 'first_name', 'last_name', 'email', 'phone', 'request_type', 'model', 'serial_number', 'location', 'message', 'status', 'admin_notes',
     ];
 
     public function inboxTitle(): string
@@ -46,7 +46,7 @@ class ServiceRequest extends Model
         return [
             'Name' => $this->name,
             'Email' => $this->email,
-            'Phone' => $this->phone,
+            'Mobile' => $this->phone,
             'Request type' => $this->request_type,
             'Camera model' => $this->model,
             'Serial number' => $this->serial_number,

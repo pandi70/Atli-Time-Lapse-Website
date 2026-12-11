@@ -44,6 +44,10 @@ class AppServiceProvider extends ServiceProvider
             $view->with([
                 'settings' => once(fn () => CompanySetting::current()),
                 'inboxCounts' => AdminInbox::newCounts(),
+                // Cached on the request (not once()) so it always reflects the current request's state.
+                'notifCounts' => request()->attributes->get('admin.notifCounts')
+                    ?? tap(AdminInbox::notificationCounts(auth()->user()?->notifications_cleared_at),
+                        fn ($counts) => request()->attributes->set('admin.notifCounts', $counts)),
                 'inboxSources' => AdminInbox::sources(),
             ]);
         });

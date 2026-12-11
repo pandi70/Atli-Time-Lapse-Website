@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\ContactFormSubmitted;
 use App\Models\CompanySetting;
 use App\Models\ContactMessage;
+use App\Support\FormRules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -26,10 +27,15 @@ class ContactController extends Controller
         $fromFooter = $request->input('source') === 'footer';
 
         $data = $request->validateWithBag($fromFooter ? 'footer' : 'default', [
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255'],
-            'message' => ['required', 'string', 'max:5000'],
-        ]);
+            'first_name' => FormRules::personName(),
+            'last_name' => FormRules::personName(),
+            'email' => FormRules::email(),
+            'phone' => FormRules::mobile(),
+            'message' => FormRules::message(),
+            'hp_website' => FormRules::honeypot(),
+        ], FormRules::messages(), ['phone' => 'mobile number']);
+        unset($data['hp_website']);
+        $data['name'] = $data['first_name'].' '.$data['last_name'];
 
         $contactMessage = ContactMessage::create($data + [
             'source' => $fromFooter ? 'footer' : 'contact',
@@ -44,6 +50,7 @@ class ContactController extends Controller
                 senderName: $data['name'],
                 senderEmail: $data['email'],
                 messageBody: $data['message'],
+                senderPhone: $data['phone'],
             ));
         } catch (\Throwable $e) {
             // The message is saved in the admin inbox, so a mail failure shouldn't lose it.
@@ -55,11 +62,11 @@ class ContactController extends Controller
         }
 
         if ($fromFooter) {
-            return back()->with('footer_status', "Thanks {$data['name']}, your message has been sent. We'll get back to you soon.");
+            return back()->with('footer_status', "Thanks {$data['first_name']}, your message has been sent. We'll get back to you soon.");
         }
 
         return redirect()
             ->route('contact')
-            ->with('status', "Thanks {$data['name']}, your message has been sent. We'll get back to you soon.");
+            ->with('status', "Thanks {$data['first_name']}, your message has been sent. We'll get back to you soon.");
     }
 }

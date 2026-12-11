@@ -34,94 +34,116 @@
     <x-page-hero eyebrow="Support · Help Center" title="Help Center & FAQ"
         lead="Best practices for interval, power and solar, plus answers to the questions we hear most." />
 
-    <section class="mx-auto max-w-5xl px-6 py-16">
-        <nav class="flex flex-wrap gap-2 text-sm">
-            @foreach (['interval' => 'Best timelapse interval', 'power' => 'Power consumption', 'solar' => 'Solar power deployment', 'faq' => 'General FAQ'] as $anchor => $label)
-                <a href="#{{ $anchor }}" class="rounded-full border border-stone-300 px-4 py-2 text-stone-700 hover:border-brand-400">{{ $label }}</a>
-            @endforeach
-            <a href="{{ route('setup') }}" class="rounded-full border border-stone-300 px-4 py-2 text-stone-700 hover:border-brand-400">Set-up tutorial</a>
-        </nav>
-    </section>
-
-    <article id="interval" class="mx-auto max-w-3xl scroll-mt-24 px-6 pb-20">
-        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand-700">Best practices</p>
-        <h2 class="mt-3 font-display text-3xl text-stone-900">Choosing the best timelapse interval</h2>
-        <div class="mt-6 space-y-4 leading-relaxed text-stone-700">
-            <p>The interval is the time between two shots. A short interval gives smooth motion for fast subjects; a long interval compresses months into minutes. One rule always applies: <strong>the interval must be longer than the shutter speed.</strong></p>
-            <div class="overflow-hidden rounded-xl border border-stone-200">
-                <table class="w-full text-sm">
-                    <thead class="bg-stone-50 text-left text-stone-500"><tr><th class="px-4 py-3 font-medium">Subject</th><th class="px-4 py-3 font-medium">Suggested interval</th></tr></thead>
-                    <tbody class="divide-y divide-stone-200">
-                        <tr><td class="px-4 py-3">Moving clouds, traffic, crowds</td><td class="px-4 py-3">1 – 3 seconds</td></tr>
-                        <tr><td class="px-4 py-3">Sunrise / sunset</td><td class="px-4 py-3">2 – 3 seconds</td></tr>
-                        <tr><td class="px-4 py-3">Stars / night sky</td><td class="px-4 py-3">20 – 30 seconds</td></tr>
-                        <tr><td class="px-4 py-3">Plant growth</td><td class="px-4 py-3">10 minutes or more</td></tr>
-                        <tr class="bg-brand-50/50"><td class="px-4 py-3 font-medium">Construction projects</td><td class="px-4 py-3 font-medium">20 minutes or more</td></tr>
-                    </tbody>
-                </table>
-            </div>
-            <p><strong>Formula:</strong> video length (s) = shooting hours × 3,600 ÷ interval (s) ÷ 25 fps.</p>
-            <p>Example: a 180-day project shooting 24 h a day at a 30-minute interval gives 8,640 frames, about <strong>5 min 46 s</strong> of video. At 60 minutes it's about 2 min 53 s. Use the <a href="{{ route('calculator') }}" class="text-brand-700 underline">timelapse calculator</a> to try your own numbers.</p>
-            <p>For construction, limit shooting to working hours (for example 8 AM – 6 PM) so the final film isn't full of dark, empty frames.</p>
-        </div>
-    </article>
-
-    <article id="power" class="scroll-mt-24 border-y border-stone-200 bg-stone-50 py-20">
-        <div class="mx-auto max-w-3xl px-6">
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand-700">Best practices</p>
-            <h2 class="mt-3 font-display text-3xl text-stone-900">Calculating power consumption</h2>
-            <div class="mt-6 space-y-4 leading-relaxed text-stone-700">
-                <p>For an off-grid or battery deployment, size your power supply from the camera's daily energy use (watt-hours per day), then add a safety margin.</p>
-                <ol class="list-decimal space-y-2 pl-5">
-                    <li><strong>Find the draw.</strong> ATL4500G/ATL4500 ≈ 5 W, ATL3500 ≈ 4 W, T330 ≈ 2 W.</li>
-                    <li><strong>Daily energy</strong> = power (W) × hours powered per day. An ATL4500G running all features 24 h uses roughly <strong>75 – 80 Wh/day</strong>.</li>
-                    <li><strong>Project energy</strong> = daily energy × days without recharge (autonomy).</li>
-                    <li><strong>Add 20–30% margin</strong> for cable losses, heat and battery ageing.</li>
-                </ol>
-                <p><strong>Low-power cameras use far less.</strong> In power-saving mode the camera sleeps between shots and wakes for each frame. At a 10-minute interval, a low-power camera can use around 1.3 Wh per day, so about 40 Wh covers a month.</p>
-                <p>Measured battery life: the T330 lasts about 5 days at a 10 s interval and about 30 days at 30 min or longer (3× 3400 mAh 18650s, power saving on). The X500 lasts about 46 days at a 60 s interval with power saving, or about 120 days at 5 min.</p>
-            </div>
-        </div>
-    </article>
-
-    <article id="solar" class="mx-auto max-w-3xl scroll-mt-24 px-6 py-20">
-        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand-700">Best practices</p>
-        <h2 class="mt-3 font-display text-3xl text-stone-900">Solar power deployment</h2>
-        <div class="mt-6 space-y-4 leading-relaxed text-stone-700">
-            <p><strong>X500 and T330</strong> are made for solar. The X500 ships with a 5V 5W panel (it supports up to 5V/30W) and the T330 accepts a 5V/6V panel. Point the panel south (in India), clear of shade, and angle it roughly at your latitude.</p>
-            <p><strong>ATL4500G / ATL4500 recommended kit</strong> (about 75–80 Wh/day):</p>
-            <ul class="list-disc space-y-2 pl-5">
-                <li><strong>Panel:</strong> 12V 100W monocrystalline</li>
-                <li><strong>Battery:</strong> 12V 30Ah LiFePO4, which gives more than 4 days with no sun</li>
-                <li><strong>Controller:</strong> 10A MPPT charge controller with a dedicated <em>Load</em> output</li>
-                <li><strong>Cabling:</strong> MC4 solar extension; battery cables with ring terminals and an in-line fuse on the positive; a 5.5 × 2.5 mm DC pigtail to the camera's 12V input</li>
-            </ul>
-            <p class="rounded-xl border-l-4 border-brand-400 bg-brand-50/50 px-5 py-4 text-sm">Connect the camera to the controller's <strong>Load</strong> terminals, not directly to the battery, so the controller can protect the battery from deep discharge.</p>
-            <p>That sizing assumes good daily sunshine. For long monsoon spells, or if you also power a 4G/Wi-Fi router on site, go up to a 120W+ panel and a 50–60Ah+ LiFePO4 battery.</p>
-            <p>Need a ready-made kit or installation? <a href="{{ route('service') }}" class="text-brand-700 underline">Request site service</a>.</p>
-        </div>
-    </article>
-
-    <section id="faq" class="scroll-mt-24 border-t border-stone-200 bg-stone-50 py-20">
-        <div class="mx-auto max-w-3xl px-6">
-            <h2 class="font-display text-3xl text-stone-900">Frequently asked questions</h2>
-            @foreach ($faqs as $group => $items)
-                <h3 class="mt-12 text-xs font-semibold uppercase tracking-widest text-stone-500">{{ $group }}</h3>
-                <div class="mt-4 divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
-                    @foreach ($items as [$q, $a])
-                        <details class="group px-5 py-4">
-                            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-stone-900 [&::-webkit-details-marker]:hidden">
-                                {{ $q }} <x-heroicon-o-plus class="size-4 shrink-0 text-stone-400 transition group-open:rotate-45" />
-                            </summary>
-                            <p class="mt-3 text-sm leading-relaxed text-stone-600">{{ $a }}</p>
-                        </details>
+    <div class="mx-auto max-w-7xl px-6 py-10 lg:grid lg:grid-cols-12 lg:gap-10">
+        {{-- Left: section menu, stays in place while the content scrolls --}}
+        <aside class="lg:col-span-3">
+            <nav class="lg:sticky lg:top-32" aria-label="Help Center sections" data-scrollspy>
+                <p class="hidden px-3 text-xs font-semibold uppercase tracking-[0.2em] text-stone-500 lg:block">On this page</p>
+                <ul class="-mx-6 flex gap-2 overflow-x-auto px-6 pb-2 text-sm lg:mx-0 lg:mt-3 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0 lg:pb-0">
+                    @foreach (['interval' => ['Best timelapse interval', 'clock'], 'power' => ['Power consumption', 'bolt'], 'solar' => ['Solar power deployment', 'sun'], 'faq' => ['General FAQ', 'question-mark-circle']] as $anchor => [$label, $icon])
+                        <li class="shrink-0">
+                            <a href="#{{ $anchor }}" data-spy-link="{{ $anchor }}"
+                                class="flex items-center gap-2.5 whitespace-nowrap rounded-full border border-stone-300 px-4 py-2 text-stone-700 transition hover:border-brand-400 hover:text-stone-900 lg:rounded-lg lg:border-0 lg:border-l-2 lg:border-transparent lg:px-3 lg:py-2.5 lg:hover:bg-stone-50">
+                                <x-dynamic-component :component="'heroicon-o-'.$icon" class="size-4 shrink-0 text-stone-400" />
+                                {{ $label }}
+                            </a>
+                        </li>
                     @endforeach
+                    <li class="shrink-0 lg:mt-2 lg:border-t lg:border-stone-200 lg:pt-2">
+                        <a href="{{ route('setup') }}" class="flex items-center gap-2.5 whitespace-nowrap rounded-full border border-stone-300 px-4 py-2 text-stone-700 transition hover:border-brand-400 hover:text-stone-900 lg:rounded-lg lg:border-0 lg:px-3 lg:py-2.5 lg:hover:bg-stone-50">
+                            <x-heroicon-o-wrench-screwdriver class="size-4 shrink-0 text-stone-400" /> Set-up tutorial
+                            <x-heroicon-o-arrow-up-right class="ml-auto size-3.5 text-stone-400" />
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="mt-6 hidden rounded-xl bg-stone-50 p-4 text-sm lg:block">
+                    <p class="font-medium text-stone-900">Still need help?</p>
+                    <p class="mt-1 text-stone-600">Our team answers within one working day.</p>
+                    <a href="{{ route('contact') }}" class="mt-3 inline-flex items-center gap-1 font-medium text-brand-700 hover:text-brand-800">Contact support <x-heroicon-o-arrow-right class="size-3.5" /></a>
                 </div>
-            @endforeach
-            <p class="mt-12 text-sm text-stone-600">
-                Product-specific questions are answered on each <a href="{{ route('products.index') }}" class="text-brand-700 underline">camera page</a>.
-                Still stuck? <a href="{{ route('contact') }}" class="text-brand-700 underline">Contact support</a>.
-            </p>
+            </nav>
+        </aside>
+
+        {{-- Right: scrolling content --}}
+        <div class="mt-6 space-y-6 lg:col-span-9 lg:mt-0">
+            <article id="interval" class="scroll-mt-24 md:scroll-mt-32 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
+                <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand-700">Best practices</p>
+                <h2 class="mt-3 font-display text-2xl text-stone-900 sm:text-3xl">Choosing the best timelapse interval</h2>
+                <div class="mt-6 space-y-4 leading-relaxed text-stone-700">
+                    <p>The interval is the time between two shots. A short interval gives smooth motion for fast subjects; a long interval compresses months into minutes. One rule always applies: <strong>the interval must be longer than the shutter speed.</strong></p>
+                    <div class="overflow-hidden rounded-xl border border-stone-200">
+                        <table class="w-full text-sm">
+                            <thead class="bg-stone-50 text-left text-stone-500"><tr><th class="px-4 py-3 font-medium">Subject</th><th class="px-4 py-3 font-medium">Suggested interval</th></tr></thead>
+                            <tbody class="divide-y divide-stone-200">
+                                <tr><td class="px-4 py-3">Moving clouds, traffic, crowds</td><td class="px-4 py-3">1 – 3 seconds</td></tr>
+                                <tr><td class="px-4 py-3">Sunrise / sunset</td><td class="px-4 py-3">2 – 3 seconds</td></tr>
+                                <tr><td class="px-4 py-3">Stars / night sky</td><td class="px-4 py-3">20 – 30 seconds</td></tr>
+                                <tr><td class="px-4 py-3">Plant growth</td><td class="px-4 py-3">10 minutes or more</td></tr>
+                                <tr class="bg-brand-50/50"><td class="px-4 py-3 font-medium">Construction projects</td><td class="px-4 py-3 font-medium">20 minutes or more</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p><strong>Formula:</strong> video length (s) = shooting hours × 3,600 ÷ interval (s) ÷ 25 fps.</p>
+                    <p>Example: a 180-day project shooting 24 h a day at a 30-minute interval gives 8,640 frames, about <strong>5 min 46 s</strong> of video. At 60 minutes it's about 2 min 53 s. Use the <a href="{{ route('calculator') }}" class="text-brand-700 underline">timelapse calculator</a> to try your own numbers.</p>
+                    <p>For construction, limit shooting to working hours (for example 8 AM – 6 PM) so the final film isn't full of dark, empty frames.</p>
+                </div>
+            </article>
+
+            <article id="power" class="scroll-mt-24 md:scroll-mt-32 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
+                <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand-700">Best practices</p>
+                <h2 class="mt-3 font-display text-2xl text-stone-900 sm:text-3xl">Calculating power consumption</h2>
+                <div class="mt-6 space-y-4 leading-relaxed text-stone-700">
+                    <p>For an off-grid or battery deployment, size your power supply from the camera's daily energy use (watt-hours per day), then add a safety margin.</p>
+                    <ol class="list-decimal space-y-2 pl-5">
+                        <li><strong>Find the draw.</strong> ATL4500G/ATL4500 ≈ 5 W, ATL3500 ≈ 4 W, T330 ≈ 2 W.</li>
+                        <li><strong>Daily energy</strong> = power (W) × hours powered per day. An ATL4500G running all features 24 h uses roughly <strong>75 – 80 Wh/day</strong>.</li>
+                        <li><strong>Project energy</strong> = daily energy × days without recharge (autonomy).</li>
+                        <li><strong>Add 20–30% margin</strong> for cable losses, heat and battery ageing.</li>
+                    </ol>
+                    <p><strong>Low-power cameras use far less.</strong> In power-saving mode the camera sleeps between shots and wakes for each frame. At a 10-minute interval, a low-power camera can use around 1.3 Wh per day, so about 40 Wh covers a month.</p>
+                    <p>Measured battery life: the T330 lasts about 5 days at a 10 s interval and about 30 days at 30 min or longer (3× 3400 mAh 18650s, power saving on). The X500 lasts about 46 days at a 60 s interval with power saving, or about 120 days at 5 min.</p>
+                </div>
+            </article>
+
+            <article id="solar" class="scroll-mt-24 md:scroll-mt-32 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
+                <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand-700">Best practices</p>
+                <h2 class="mt-3 font-display text-2xl text-stone-900 sm:text-3xl">Solar power deployment</h2>
+                <div class="mt-6 space-y-4 leading-relaxed text-stone-700">
+                    <p><strong>X500 and T330</strong> are made for solar. The X500 ships with a 5V 5W panel (it supports up to 5V/30W) and the T330 accepts a 5V/6V panel. Point the panel south (in India), clear of shade, and angle it roughly at your latitude.</p>
+                    <p><strong>ATL4500G / ATL4500 recommended kit</strong> (about 75–80 Wh/day):</p>
+                    <ul class="list-disc space-y-2 pl-5">
+                        <li><strong>Panel:</strong> 12V 100W monocrystalline</li>
+                        <li><strong>Battery:</strong> 12V 30Ah LiFePO4, which gives more than 4 days with no sun</li>
+                        <li><strong>Controller:</strong> 10A MPPT charge controller with a dedicated <em>Load</em> output</li>
+                        <li><strong>Cabling:</strong> MC4 solar extension; battery cables with ring terminals and an in-line fuse on the positive; a 5.5 × 2.5 mm DC pigtail to the camera's 12V input</li>
+                    </ul>
+                    <p class="rounded-xl border-l-4 border-brand-400 bg-brand-50/50 px-5 py-4 text-sm">Connect the camera to the controller's <strong>Load</strong> terminals, not directly to the battery, so the controller can protect the battery from deep discharge.</p>
+                    <p>That sizing assumes good daily sunshine. For long monsoon spells, or if you also power a 4G/Wi-Fi router on site, go up to a 120W+ panel and a 50–60Ah+ LiFePO4 battery.</p>
+                    <p>Need a ready-made kit or installation? <a href="{{ route('service') }}" class="text-brand-700 underline">Request site service</a>.</p>
+                </div>
+            </article>
+
+            <section id="faq" class="scroll-mt-24 md:scroll-mt-32 rounded-2xl border border-stone-200 bg-stone-50 p-6 sm:p-8">
+                <h2 class="font-display text-2xl text-stone-900 sm:text-3xl">Frequently asked questions</h2>
+                @foreach ($faqs as $group => $items)
+                    <h3 class="mt-8 text-xs font-semibold uppercase tracking-widest text-stone-500">{{ $group }}</h3>
+                    <div class="mt-4 divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
+                        @foreach ($items as [$q, $a])
+                            <details class="group px-5 py-4">
+                                <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-stone-900 [&::-webkit-details-marker]:hidden">
+                                    {{ $q }} <x-heroicon-o-plus class="size-4 shrink-0 text-stone-400 transition group-open:rotate-45" />
+                                </summary>
+                                <p class="mt-3 text-sm leading-relaxed text-stone-600">{{ $a }}</p>
+                            </details>
+                        @endforeach
+                    </div>
+                @endforeach
+                <p class="mt-8 text-sm text-stone-600">
+                    Product-specific questions are answered on each <a href="{{ route('products.index') }}" class="text-brand-700 underline">camera page</a>.
+                    Still stuck? <a href="{{ route('contact') }}" class="text-brand-700 underline">Contact support</a>.
+                </p>
+            </section>
         </div>
-    </section>
+    </div>
 @endsection

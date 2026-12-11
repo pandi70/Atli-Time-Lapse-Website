@@ -6,8 +6,10 @@ use App\Mail\QuoteRequestSubmitted;
 use App\Models\CompanySetting;
 use App\Models\Product;
 use App\Models\QuoteRequest;
+use App\Support\FormRules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
@@ -25,17 +27,20 @@ class QuoteRequestController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'first_name' => ['required', 'string', 'max:255'],
-            'last_name' => ['required', 'string', 'max:255'],
-            'business_email' => ['required', 'email', 'max:255'],
-            'company_name' => ['required', 'string', 'max:255'],
-            'product_id' => ['nullable', 'exists:products,id'],
-            'quantity' => ['nullable', 'integer', 'min:1'],
-            'country' => ['required', 'string', 'max:255'],
-            'city' => ['required', 'string', 'max:255'],
-            'postal_code' => ['nullable', 'string', 'max:50'],
-            'requirements' => ['required', 'string', 'max:5000'],
-        ]);
+            'first_name' => FormRules::personName(),
+            'last_name' => FormRules::personName(),
+            'business_email' => FormRules::email(),
+            'phone' => FormRules::mobile(),
+            'company_name' => FormRules::orgName(),
+            'product_id' => ['nullable', 'integer', Rule::exists('products', 'id')->where('is_active', true)],
+            'quantity' => ['nullable', 'integer', 'min:1', 'max:10000'],
+            'country' => FormRules::place(),
+            'city' => FormRules::place(),
+            'postal_code' => ['nullable', 'string', 'regex:'.FormRules::POSTAL_CODE],
+            'requirements' => FormRules::message(),
+            'hp_website' => FormRules::honeypot(),
+        ], FormRules::messages(), ['product_id' => 'product', 'phone' => 'mobile number']);
+        unset($data['hp_website']);
 
         $quoteRequest = QuoteRequest::create($data + ['status' => 'new']);
 

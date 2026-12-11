@@ -16,6 +16,7 @@ class QuoteRequest extends Model
         'first_name',
         'last_name',
         'business_email',
+        'phone',
         'company_name',
         'product_id',
         'quantity',
@@ -57,6 +58,7 @@ class QuoteRequest extends Model
         return [
             'Name' => trim($this->first_name.' '.$this->last_name),
             'Email' => $this->business_email,
+            'Mobile' => $this->phone,
             'Company' => $this->company_name,
             'Product of interest' => $this->product?->name ?? 'General enquiry',
             'Estimated quantity' => $this->quantity,

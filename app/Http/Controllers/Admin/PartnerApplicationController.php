@@ -20,6 +20,7 @@ class PartnerApplicationController extends Controller
 
     public function index(Request $request): View
     {
+        AdminInbox::rememberListUrl('partner-applications');
         $search = $request->string('search')->trim()->toString();
         $status = $request->string('status')->toString();
         $status = array_key_exists($status, PartnerApplication::statuses()) ? $status : '';

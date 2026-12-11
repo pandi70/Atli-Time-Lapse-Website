@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\EmailSettingController;
 use App\Http\Controllers\Admin\InboxReplyController;
 use App\Http\Controllers\Admin\PartnerApplicationController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\QuoteRequestController;
 use App\Http\Controllers\Admin\RegionController;
@@ -50,6 +51,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::resource('users', UserController::class)->except('show');
 
+        Route::post('notifications/clear', [NotificationController::class, 'clear'])->name('notifications.clear');
         Route::get('profile', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
         Route::put('profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');

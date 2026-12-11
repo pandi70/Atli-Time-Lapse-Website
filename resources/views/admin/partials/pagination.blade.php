@@ -3,9 +3,9 @@
     <span class="info">Showing {{ $paginator->firstItem() ?? 0 }}–{{ $paginator->lastItem() ?? 0 }} of {{ $paginator->total() }}</span>
     @if ($paginator->hasPages())
         @if ($paginator->onFirstPage())
-            <span class="disabled"><x-heroicon-o-chevron-left /></span>
+            <span class="disabled"><x-admin.icon name="chevron-left" /></span>
         @else
-            <a href="{{ $paginator->previousPageUrl() }}" rel="prev"><x-heroicon-o-chevron-left /></a>
+            <a href="{{ $paginator->previousPageUrl() }}" rel="prev"><x-admin.icon name="chevron-left" /></a>
         @endif
         @foreach ($elements as $element)
             @if (is_string($element))
@@ -22,9 +22,9 @@
             @endif
         @endforeach
         @if ($paginator->hasMorePages())
-            <a href="{{ $paginator->nextPageUrl() }}" rel="next"><x-heroicon-o-chevron-right /></a>
+            <a href="{{ $paginator->nextPageUrl() }}" rel="next"><x-admin.icon name="chevron-right" /></a>
         @else
-            <span class="disabled"><x-heroicon-o-chevron-right /></span>
+            <span class="disabled"><x-admin.icon name="chevron-right" /></span>
         @endif
     @endif
 </nav>

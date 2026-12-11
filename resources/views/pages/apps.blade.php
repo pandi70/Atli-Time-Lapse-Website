@@ -4,7 +4,7 @@
     <x-page-hero eyebrow="Support · App download" title="ATLI Cam+ & ATLI Desk"
         lead="Two free apps to set up, control and download from your ATLI camera, on your phone or your computer. No subscription is charged for either app." />
 
-    <section class="mx-auto max-w-7xl px-6 py-20">
+    <section class="mx-auto max-w-7xl px-6 py-10">
         <div class="grid gap-8 lg:grid-cols-2">
             <div class="rounded-2xl border border-stone-200 p-8">
                 <div class="flex items-center gap-3">
@@ -48,12 +48,12 @@
             </div>
         </div>
 
-        <div class="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-stone-50 p-7 text-sm">
+        <div class="mt-7 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-stone-50 p-7 text-sm">
             <p class="text-stone-700">Not sure which app you need? Compare features side by side.</p>
             <a href="https://cdn.shopify.com/s/files/1/0577/6339/7788/files/ATLI_Cam_ATLI_Desk_Feature_Comparison.pdf" target="_blank" rel="noopener" class="inline-flex items-center gap-2 font-medium text-brand-700 hover:text-brand-800"><x-heroicon-o-document-text class="size-4" /> ATLI Cam+ vs ATLI Desk (PDF)</a>
         </div>
 
-        <p class="mt-10 text-sm text-stone-600">
+        <p class="mt-7 text-sm text-stone-600">
             Next: follow the <a href="{{ route('setup') }}" class="text-brand-700 underline">set-up guide</a>, or see all <a href="{{ route('downloads') }}" class="text-brand-700 underline">downloads & manuals</a>.
         </p>
     </section>

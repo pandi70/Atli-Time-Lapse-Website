@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\FormRules;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -75,9 +76,9 @@ class UserController extends Controller
     private function validated(Request $request, User $user): array
     {
         return $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'password' => [$user->exists ? 'nullable' : 'required', 'confirmed', Password::min(8)],
-        ]);
+            'name' => FormRules::personName(),
+            'email' => [...FormRules::email(), Rule::unique('users', 'email')->ignore($user->id)],
+            'password' => [$user->exists ? 'nullable' : 'required', 'string', 'max:72', 'confirmed', Password::min(8)->letters()->mixedCase()->numbers()->symbols()],
+        ], FormRules::messages());
     }
 }

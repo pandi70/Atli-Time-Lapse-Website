@@ -21,12 +21,12 @@
                             <td class="muted">{{ $category->slug }}</td>
                             <td>{{ $category->sort_order }}</td>
                             <td class="nowrap" style="text-align:right">
-                                <a href="{{ route('admin.categories.edit', $category) }}" class="btn btn-edit btn-sm" title="Edit"><x-heroicon-o-pencil /></a>
+                                <a href="{{ route('admin.categories.edit', $category) }}" class="btn btn-edit btn-sm" title="Edit"><x-admin.icon name="pencil" /></a>
                                 <x-admin.delete-button :action="route('admin.categories.destroy', $category)" message="Delete this category and all of its products? This cannot be undone." />
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5"><div class="empty"><x-heroicon-o-squares-2x2 />No categories yet.</div></td></tr>
+                        <tr><td colspan="5"><div class="empty"><x-admin.icon name="squares-2x2" />No categories yet.</div></td></tr>
                     @endforelse
                 </tbody>
             </table>

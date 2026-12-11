@@ -4,10 +4,10 @@
 
 @section('content')
     <div class="page-head">
-        <h1><x-heroicon-o-globe-alt class="head-icon" /> {{ $region->exists ? 'Edit Region' : 'New Region' }}</h1>
+        <h1><x-admin.icon name="globe-alt" class="head-icon" /> {{ $region->exists ? 'Edit Region' : 'New Region' }}</h1>
 
         <div class="page-actions">
-            <a href="{{ route('admin.regions.index') }}" class="btn btn-outline"><x-heroicon-o-arrow-left /> Back</a>
+            <a href="{{ route('admin.regions.index') }}" class="btn btn-outline"><x-admin.icon name="arrow-left" /> Back</a>
 
         @if ($region->exists)
             <x-admin.delete-button :action="route('admin.regions.destroy', $region)" label="Delete" />
@@ -15,7 +15,7 @@
         </div>
     </div>
 
-    <form
+    <form data-validate novalidate
         method="POST"
         action="{{ $region->exists ? route('admin.regions.update', $region) : route('admin.regions.store') }}"
         class="max-w-xl space-y-5 card card-body"
@@ -26,7 +26,7 @@
         <div>
             <label for="name" class="form-label">Name</label>
             <input
-                type="text" name="name" id="name" required
+                type="text" name="name" id="name" minlength="2" maxlength="100" pattern="{{ \App\Support\FormRules::HTML['place'] }}" data-msg-pattern="Use letters, spaces, dots and hyphens only." required
                 value="{{ old('name', $region->name) }}"
                 class="form-control"
             >
@@ -35,7 +35,7 @@
         <div class="max-w-xs">
             <label for="sort_order" class="form-label">Sort order</label>
             <input
-                type="number" name="sort_order" id="sort_order" required
+                type="number" name="sort_order" id="sort_order" min="0" max="9999" step="1" required
                 value="{{ old('sort_order', $region->sort_order ?? 0) }}"
                 class="form-control"
             >

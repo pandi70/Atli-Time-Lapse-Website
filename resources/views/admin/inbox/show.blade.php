@@ -13,7 +13,7 @@
     <div class="page-head">
         <div>
             <h1>
-                <x-dynamic-component :component="'heroicon-o-'.$source['icon']" class="head-icon" />
+                <x-admin.icon :name="$source['icon']" class="head-icon" />
                 {{ $item->inboxTitle() }}
                 <x-admin.status-badge :status="$item->status" :label="$item->statusLabel()" />
             </h1>
@@ -21,7 +21,7 @@
         </div>
 
         <div class="page-actions">
-            <a href="{{ route($source['route'].'.index') }}" class="btn btn-outline"><x-heroicon-o-arrow-left /> Back</a>
+            <a href="{{ \App\Support\AdminInbox::listUrl($key) }}" class="btn btn-outline"><x-admin.icon name="arrow-left" /> Back</a>
             <x-admin.delete-button :action="route($source['route'].'.destroy', $item)" label="Delete" />
         </div>
     </div>
@@ -29,7 +29,7 @@
     <div class="detail-grid">
         <div>
             <div class="card">
-                <div class="card-header"><h2><x-heroicon-o-identification /> Details</h2></div>
+                <div class="card-header"><h2><x-admin.icon name="identification" /> Details</h2></div>
                 <dl class="detail-list">
                     @foreach ($item->detailFields() as $label => $value)
                         <div>
@@ -40,7 +40,7 @@
                                 @elseif ($label === 'Email')
                                     <span class="break-all">{{ $value }}</span>
                                     <div class="mt-2">
-                                        <button type="button" class="btn btn-accent btn-sm" data-reply-open><x-heroicon-o-envelope /> Reply by email</button>
+                                        <button type="button" class="btn btn-accent btn-sm" data-reply-open><x-admin.icon name="envelope" /> Reply by email</button>
                                     </div>
                                 @elseif ($label === 'Website')
                                     <a class="link" href="{{ $value }}" target="_blank" rel="noopener noreferrer">{{ $value }}</a>
@@ -57,7 +57,7 @@
 
             @if ($body = $item->inboxBody())
                 <div class="card">
-                    <div class="card-header"><h2><x-heroicon-o-chat-bubble-bottom-center-text /> {{ $key === 'quote-requests' ? 'Project requirements' : 'Message' }}</h2></div>
+                    <div class="card-header"><h2><x-admin.icon name="chat-bubble-bottom-center-text" /> {{ $key === 'quote-requests' ? 'Project requirements' : 'Message' }}</h2></div>
                     <div class="card-body message-body">{{ $body }}</div>
                 </div>
             @endif
@@ -65,7 +65,7 @@
 
         <div>
             <div class="card">
-                <div class="card-header"><h2><x-heroicon-o-bolt /> Quick status</h2></div>
+                <div class="card-header"><h2><x-admin.icon name="bolt" /> Quick status</h2></div>
                 <div class="card-body quick-status">
                     @foreach ($item::statuses() as $value => $label)
                         <form method="POST" action="{{ route($statusRoute, $item) }}">
@@ -73,23 +73,23 @@
                             @method('PUT')
                             <input type="hidden" name="status" value="{{ $value }}">
                             <button type="submit" class="btn btn-sm {{ $item->status === $value ? 'btn-primary' : 'btn-light' }}" {{ $item->status === $value ? 'disabled' : '' }}>
-                                @if ($item->status === $value) <x-heroicon-o-check /> @endif {{ $label }}
+                                @if ($item->status === $value) <x-admin.icon name="check" /> @endif {{ $label }}
                             </button>
                         </form>
                     @endforeach
                 </div>
             </div>
 
-            <form method="POST" action="{{ route($statusRoute, $item) }}" class="card">
+            <form data-validate novalidate method="POST" action="{{ route($statusRoute, $item) }}" class="card">
                 @csrf
                 @method('PUT')
-                <div class="card-header"><h2><x-heroicon-o-pencil-square /> Internal notes</h2></div>
+                <div class="card-header"><h2><label for="admin_notes"><x-admin.icon name="pencil-square" /> Internal notes</label></h2></div>
                 <div class="card-body space-y-3">
                     <input type="hidden" name="status" value="{{ $item->status }}">
-                    <textarea name="admin_notes" rows="6" class="form-control" placeholder="Only visible to admins, e.g. follow-up details, who is handling it…">{{ old('admin_notes', $item->admin_notes) }}</textarea>
+                    <textarea id="admin_notes" name="admin_notes" maxlength="5000" data-counter rows="6" class="form-control" placeholder="Only visible to admins, e.g. follow-up details, who is handling it…">{{ old('admin_notes', $item->admin_notes) }}</textarea>
                     <div class="flex items-center justify-between gap-2">
                         <span class="help">Last updated {{ $item->updated_at->diffForHumans() }}</span>
-                        <button type="submit" class="btn btn-primary"><x-heroicon-o-check /> Save notes</button>
+                        <button type="submit" class="btn btn-primary"><x-admin.icon name="check" /> Save notes</button>
                     </div>
                 </div>
             </form>
@@ -100,16 +100,16 @@
     @if ($mailConfigured)
         <div class="modal" id="replyModal" role="dialog" aria-modal="true" aria-labelledby="replyTitle" hidden>
             <div class="modal-backdrop" data-reply-close></div>
-            <form method="POST" action="{{ route('admin.inbox.reply', [$key, $item->getKey()]) }}" class="modal-panel" id="replyForm">
+            <form data-validate novalidate method="POST" action="{{ route('admin.inbox.reply', [$key, $item->getKey()]) }}" class="modal-panel" id="replyForm">
                 @csrf
                 <div class="modal-head">
-                    <h2 id="replyTitle"><x-heroicon-o-envelope /> Reply to {{ $item->inboxTitle() }}</h2>
-                    <button type="button" class="spec-remove" data-reply-close title="Close"><x-heroicon-o-x-mark /></button>
+                    <h2 id="replyTitle"><x-admin.icon name="envelope" /> Reply to {{ $item->inboxTitle() }}</h2>
+                    <button type="button" class="spec-remove" data-reply-close title="Close"><x-admin.icon name="x-mark" /></button>
                 </div>
 
                 <div class="modal-body space-y-3">
                     <div class="mail-from">
-                        <x-heroicon-o-paper-airplane />
+                        <x-admin.icon name="paper-airplane" />
                         Sent from <strong>{{ $settings->mail_from_name ?: $settings->company_name }} &lt;{{ $settings->mail_from_address }}&gt;</strong>
                         @if ($settings->support_email) · replies go to {{ $settings->support_email }} @endif
                     </div>
@@ -117,26 +117,26 @@
                     <div class="grid gap-3 sm:grid-cols-2">
                         <div>
                             <label for="reply_to" class="form-label">To <span class="req">*</span></label>
-                            <input type="email" name="reply_to" id="reply_to" required class="form-control" value="{{ old('reply_to', $item->replyEmail()) }}">
+                            <input type="email" name="reply_to" id="reply_to" maxlength="150" autocomplete="email" required class="form-control" value="{{ old('reply_to', $item->replyEmail()) }}">
                         </div>
                         <div>
                             <label for="reply_cc" class="form-label">CC</label>
-                            <input type="email" name="reply_cc" id="reply_cc" class="form-control" value="{{ old('reply_cc') }}" placeholder="Optional">
+                            <input type="email" name="reply_cc" id="reply_cc" maxlength="150" autocomplete="email" class="form-control" value="{{ old('reply_cc') }}" placeholder="Optional">
                         </div>
                     </div>
 
                     <div>
                         <label for="reply_subject" class="form-label">Subject <span class="req">*</span></label>
-                        <input type="text" name="reply_subject" id="reply_subject" required maxlength="255" class="form-control"
+                        <input type="text" name="reply_subject" id="reply_subject" minlength="3" required maxlength="255" class="form-control"
                             value="{{ old('reply_subject', $replyTemplate['subject']) }}" data-default="{{ $replyTemplate['subject'] }}">
                     </div>
 
                     <div>
                         <div class="flex items-center justify-between">
                             <label for="reply_message" class="form-label">Message <span class="req">*</span></label>
-                            <button type="button" class="link small" data-reply-reset><x-heroicon-o-arrow-path class="inline size-3.5" /> Reset to template</button>
+                            <button type="button" class="link small" data-reply-reset><x-admin.icon name="arrow-path" class="inline size-3.5" /> Reset to template</button>
                         </div>
-                        <textarea name="reply_message" id="reply_message" rows="14" required class="form-control mail-body"
+                        <textarea name="reply_message" id="reply_message" minlength="10" maxlength="20000" rows="14" required class="form-control mail-body"
                             data-default="{{ $replyTemplate['body'] }}">{{ old('reply_message', $replyTemplate['body']) }}</textarea>
                         <p class="help mt-1">Replace the text in [square brackets] before sending.</p>
                     </div>
@@ -155,7 +155,7 @@
                     <span class="help">A note is added to the internal notes when the email is sent.</span>
                     <div class="flex gap-2">
                         <button type="button" class="btn btn-outline" data-reply-close>Cancel</button>
-                        <button type="submit" class="btn btn-primary" data-reply-send><x-heroicon-o-paper-airplane /> Send email</button>
+                        <button type="submit" class="btn btn-primary" data-reply-send><x-admin.icon name="paper-airplane" /> Send email</button>
                     </div>
                 </div>
             </form>
@@ -202,9 +202,13 @@
                 e.preventDefault();
                 return;
             }
-            const btn = e.target.querySelector('[data-reply-send]');
-            btn.disabled = true;
-            btn.textContent = 'Sending…';
+            // Wait for the field validator: it cancels the submit if a field is invalid.
+            setTimeout(() => {
+                if (e.defaultPrevented) return;
+                const btn = e.target.querySelector('[data-reply-send]');
+                btn.disabled = true;
+                btn.textContent = 'Sending…';
+            }, 0);
         });
     }
 

@@ -15,6 +15,9 @@ class PartnerApplication extends Model
 
     protected $fillable = [
         'name',
+        'first_name',
+        'last_name',
+        'phone',
         'business_email',
         'company_name',
         'website',
@@ -50,6 +53,7 @@ class PartnerApplication extends Model
         return [
             'Name' => $this->name,
             'Email' => $this->business_email,
+            'Mobile' => $this->phone,
             'Company' => $this->company_name,
             'Website' => $this->website,
             'Region' => $this->region,

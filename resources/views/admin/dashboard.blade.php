@@ -36,9 +36,9 @@
             </p>
         </div>
         <div class="welcome-actions">
-            <a href="{{ route('admin.products.create') }}" class="btn btn-accent"><x-heroicon-o-plus /> New product</a>
-            <a href="{{ route('admin.categories.create') }}" class="btn btn-glass"><x-heroicon-o-squares-2x2 /> New category</a>
-            <a href="{{ route('home') }}" target="_blank" rel="noopener" class="btn btn-glass"><x-heroicon-o-arrow-top-right-on-square /> View site</a>
+            <a href="{{ route('admin.products.create') }}" class="btn btn-accent"><x-admin.icon name="plus" /> New product</a>
+            <a href="{{ route('admin.categories.create') }}" class="btn btn-glass"><x-admin.icon name="squares-2x2" /> New category</a>
+            <a href="{{ route('home') }}" target="_blank" rel="noopener" class="btn btn-glass"><x-admin.icon name="arrow-top-right-on-square" /> View site</a>
         </div>
     </section>
 
@@ -52,7 +52,7 @@
             @php $new = $inboxCounts[$key] ?? 0; @endphp
             <a class="inbox-kpi {{ $new ? 'has-new' : '' }}" style="--c:{{ $source['color'] }}"
                href="{{ route($source['route'].'.index', $new ? ['status' => 'new'] : []) }}">
-                <span class="ik-icon"><x-dynamic-component :component="'heroicon-o-'.$source['icon']" /></span>
+                <span class="ik-icon"><x-admin.icon :name="$source['icon']" /></span>
                 <span class="ik-label">{{ $source['label'] }}</span>
                 <span class="ik-value">{{ $new }} <small>new</small></span>
                 <span class="ik-total">{{ $inboxTotals[$key] }} total</span>
@@ -64,7 +64,7 @@
         {{-- 14-day activity --}}
         <div class="card">
             <div class="card-header">
-                <h2><x-heroicon-o-chart-bar /> Submissions, last 14 days</h2>
+                <h2><x-admin.icon name="chart-bar" /> Submissions, last 14 days</h2>
                 <span class="muted small">{{ $last14 }} total</span>
             </div>
             <div class="card-body">
@@ -95,11 +95,11 @@
         {{-- Catalogue + health --}}
         <div class="card">
             <div class="card-header">
-                <h2><x-heroicon-o-cube /> Website at a glance</h2>
+                <h2><x-admin.icon name="cube" /> Website at a glance</h2>
             </div>
             <div class="glance">
-                <a href="{{ route('admin.products.index') }}"><strong>{{ $catalogue['activeProducts'] }}</strong><span>Live products</span></a>
-                <a href="{{ route('admin.products.index') }}"><strong>{{ $catalogue['featuredProducts'] }}</strong><span>Featured</span></a>
+                <a href="{{ route('admin.products.index', ['status' => 'active']) }}"><strong>{{ $catalogue['activeProducts'] }}</strong><span>Live products</span></a>
+                <a href="{{ route('admin.products.index', ['status' => 'featured']) }}"><strong>{{ $catalogue['featuredProducts'] }}</strong><span>Featured</span></a>
                 <a href="{{ route('admin.categories.index') }}"><strong>{{ $catalogue['categories'] }}</strong><span>Categories</span></a>
                 <a href="{{ route('admin.regions.index') }}"><strong>{{ $catalogue['regions'] }}</strong><span>Active regions</span></a>
                 <a href="{{ route('admin.users.index') }}"><strong>{{ $catalogue['admins'] }}</strong><span>Admin users</span></a>
@@ -109,10 +109,10 @@
                 <h3>Needs attention</h3>
                 @forelse ($attention as [$text, $url, $icon])
                     <a href="{{ $url }}" class="attention-item">
-                        <x-dynamic-component :component="'heroicon-o-'.$icon" /> <span>{{ $text }}</span> <x-heroicon-o-chevron-right class="chev" />
+                        <x-admin.icon :name="$icon" /> <span>{{ $text }}</span> <x-admin.icon name="chevron-right" class="chev" />
                     </a>
                 @empty
-                    <p class="attention-ok"><x-heroicon-o-check-circle /> Everything looks good.</p>
+                    <p class="attention-ok"><x-admin.icon name="check-circle" /> Everything looks good.</p>
                 @endforelse
             </div>
         </div>
@@ -121,13 +121,13 @@
     {{-- Unified recent activity --}}
     <div class="card">
         <div class="card-header">
-            <h2><x-heroicon-o-inbox-stack /> Latest submissions</h2>
+            <h2><x-admin.icon name="inbox-stack" /> Latest submissions</h2>
             <span class="muted small">Across all inboxes</span>
         </div>
         <div class="feed">
             @forelse ($recent as $entry)
                 <a href="{{ $entry['url'] }}" class="feed-item {{ $entry['item']->isNew() ? 'is-new' : '' }}">
-                    <span class="feed-icon" style="--c:{{ $entry['source']['color'] }}"><x-dynamic-component :component="'heroicon-o-'.$entry['source']['icon']" /></span>
+                    <span class="feed-icon" style="--c:{{ $entry['source']['color'] }}"><x-admin.icon :name="$entry['source']['icon']" /></span>
                     <span class="feed-text">
                         <span class="feed-title">{{ $entry['item']->inboxTitle() }}</span>
                         <span class="feed-sub">{{ $entry['source']['singular'] }} · {{ $entry['item']->inboxSubtitle() }}</span>
@@ -136,7 +136,7 @@
                     <span class="muted small nowrap feed-time">{{ $entry['item']->created_at->diffForHumans() }}</span>
                 </a>
             @empty
-                <div class="empty"><x-heroicon-o-inbox />Nothing yet. Submissions from the website forms will appear here.</div>
+                <div class="empty"><x-admin.icon name="inbox" />Nothing yet. Submissions from the website forms will appear here.</div>
             @endforelse
         </div>
     </div>

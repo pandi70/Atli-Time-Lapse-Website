@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\FormRules;
 use App\Http\Controllers\Controller;
 use App\Models\Region;
 use Illuminate\Http\RedirectResponse;
@@ -61,9 +62,9 @@ class RegionController extends Controller
     private function validated(Request $request, ?Region $region = null): array
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255', Rule::unique('regions', 'name')->ignore($region?->id)],
-            'sort_order' => ['required', 'integer'],
-        ]);
+            'name' => [...FormRules::place(), Rule::unique('regions', 'name')->ignore($region?->id)],
+            'sort_order' => ['required', 'integer', 'min:0', 'max:9999'],
+        ], ['name.regex' => 'The region name may only contain letters, spaces, dots and hyphens.']);
 
         $data['is_active'] = $request->boolean('is_active');
 

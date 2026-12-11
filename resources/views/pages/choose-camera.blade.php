@@ -12,9 +12,9 @@
 
 @section('content')
     <x-page-hero eyebrow="Solutions · Need help choosing?" title="Choose your camera"
-        lead="Answer three quick questions about your site and we'll point you to the right ATLI camera." />
+        lead="Answer two or three quick questions about your site and we'll point you to the right ATLI camera." />
 
-    <section class="mx-auto max-w-3xl px-6 py-20" id="selector">
+    <section class="mx-auto max-w-3xl px-6 py-10" id="selector">
         <ol class="space-y-10">
             <li data-step="power">
                 <p class="text-xs font-semibold uppercase tracking-widest text-stone-500">Question 1</p>
@@ -43,7 +43,7 @@
         </ol>
 
         @foreach ($cameras as $slug => [$name, $tags, $why])
-            <div data-result="{{ $slug }}" hidden class="mt-14 rounded-2xl border-2 border-brand-400 bg-brand-50/40 p-8">
+            <div data-result="{{ $slug }}" hidden class="mt-8 rounded-2xl border-2 border-brand-400 bg-brand-50/40 p-8">
                 <p class="text-xs font-semibold uppercase tracking-widest text-brand-800">Our recommendation</p>
                 <h2 class="mt-2 font-display text-3xl text-stone-900">{{ $name }}</h2>
                 <p class="mt-1 text-sm text-stone-500">{{ $tags }}</p>
@@ -57,7 +57,7 @@
 
         <button type="button" id="restart" hidden class="mt-8 text-sm text-stone-500 underline">Start again</button>
 
-        <p class="mt-16 text-sm text-stone-600">
+        <p class="mt-7 text-sm text-stone-600">
             Still unsure? Compare the <a href="{{ route('compare') }}" class="text-brand-700 underline">ATL Series side by side</a>,
             or talk to us on <a href="{{ route('contact') }}" class="text-brand-700 underline">phone, email or WhatsApp</a>.
         </p>

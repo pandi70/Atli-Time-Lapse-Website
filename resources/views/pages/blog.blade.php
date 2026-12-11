@@ -15,7 +15,7 @@
     <x-page-hero eyebrow="Blog" title="Time-lapse guides & stories"
         lead="Practical guides, buying advice and project stories from the ATLI India team." />
 
-    <section class="mx-auto max-w-7xl px-6 py-20">
+    <section class="mx-auto max-w-7xl px-6 py-10">
         <div class="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
             @foreach ($posts as [$tag, $heading, $excerpt, $url])
                 <a href="{{ $url }}" class="group flex flex-col rounded-2xl border border-stone-200 p-7 transition hover:border-brand-400">

@@ -3,7 +3,7 @@
 <div class="page-head">
     <div>
         <h1>
-            <x-dynamic-component :component="'heroicon-o-'.$icon" class="head-icon" />
+            <x-admin.icon :name="$icon" class="head-icon" />
             {{ $title }}
             @if (! is_null($count))
                 <small>({{ $count }})</small>
@@ -18,7 +18,7 @@
         <div class="page-actions">
             {{ $slot }}
             @if ($createRoute)
-                <a href="{{ $createRoute }}" class="btn btn-primary"><x-heroicon-o-plus /> {{ $createLabel }}</a>
+                <a href="{{ $createRoute }}" class="btn btn-primary"><x-admin.icon name="plus" /> {{ $createLabel }}</a>
             @endif
         </div>
     @endif

@@ -25,6 +25,7 @@ abstract class InboxController extends Controller
 
     public function index(Request $request): View
     {
+        AdminInbox::rememberListUrl($this->key);
         $model = $this->source()['model'];
         $search = $request->string('search')->trim()->toString();
         $status = $request->string('status')->toString();

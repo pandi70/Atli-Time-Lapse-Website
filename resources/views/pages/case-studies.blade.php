@@ -17,7 +17,7 @@
     <x-page-hero eyebrow="Solutions · Case studies" title="Time-lapse case studies"
         lead="Real construction projects documented with ATLI cameras: which model was used, how it was deployed, and what it delivered." />
 
-    <section class="mx-auto max-w-7xl px-6 py-20">
+    <section class="mx-auto max-w-7xl px-6 py-10">
         <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             @foreach ($cases as [$name, $model, $where, $summary, $video])
                 <article class="flex flex-col rounded-2xl border border-stone-200 p-7">
@@ -34,7 +34,7 @@
             @endforeach
         </div>
 
-        <div class="mt-16 rounded-2xl bg-stone-50 p-8 sm:flex sm:items-center sm:justify-between">
+        <div class="mt-7 rounded-2xl bg-stone-50 p-8 sm:flex sm:items-center sm:justify-between">
             <div>
                 <h2 class="font-display text-xl text-stone-900">Running a project in India?</h2>
                 <p class="mt-2 text-sm text-stone-600">We'd love to feature it. Tell us about your site and we'll help plan the camera position, power and connectivity.</p>

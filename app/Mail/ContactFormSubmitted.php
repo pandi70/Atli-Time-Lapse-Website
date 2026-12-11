@@ -16,6 +16,7 @@ class ContactFormSubmitted extends Mailable
         public string $senderName,
         public string $senderEmail,
         public string $messageBody,
+        public ?string $senderPhone = null,
     ) {}
 
     public function envelope(): Envelope

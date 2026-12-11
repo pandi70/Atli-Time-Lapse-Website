@@ -1,3 +1,5 @@
+import { initFormValidation } from './form-validation';
+
 function slugify(value) {
     return value
         .toLowerCase()
@@ -28,6 +30,13 @@ function initSpecs(root) {
         const list = allRows();
         const filled = list.filter((r) => keyOf(r) !== '').length;
         count.textContent = filled;
+        // Give each row's inputs and buttons a numbered, paired accessible name.
+        list.forEach((row, i) => {
+            const [keyInput, valueInput] = row.querySelectorAll('input');
+            keyInput?.setAttribute('aria-label', `Specification ${i + 1} name`);
+            valueInput?.setAttribute('aria-label', `Specification ${i + 1} value`);
+            row.querySelector('[data-remove-row]')?.setAttribute('aria-label', `Remove specification ${i + 1}`);
+        });
         empty.hidden = list.length > 0;
         head.hidden = list.length === 0;
         clearBtn.hidden = list.length === 0;
@@ -184,6 +193,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     initSpecs(document.querySelector('[data-specs]'));
     initImagePreviews();
+    initFormValidation();
+    initTableScrollHints();
 
     // Product documents repeater.
     const documentsContainer = document.querySelector('[data-documents-rows]');
@@ -220,3 +231,26 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+
+/**
+ * When a table is wider than its card (phones), show "Swipe to see more columns" above it.
+ * The hint hides once the user reaches the end of the row.
+ */
+function initTableScrollHints() {
+    document.querySelectorAll('.table-wrap').forEach((wrap) => {
+        const hint = document.createElement('p');
+        hint.className = 'table-hint';
+        hint.innerHTML = '<i class="fas fa-arrows-left-right" aria-hidden="true"></i> Swipe sideways to see more columns';
+        hint.hidden = true;
+        wrap.before(hint);
+
+        const update = () => {
+            const overflow = wrap.scrollWidth - wrap.clientWidth > 4;
+            const atEnd = wrap.scrollLeft + wrap.clientWidth >= wrap.scrollWidth - 4;
+            hint.hidden = !overflow || atEnd;
+        };
+        wrap.addEventListener('scroll', update, { passive: true });
+        window.addEventListener('resize', update);
+        update();
+    });
+}

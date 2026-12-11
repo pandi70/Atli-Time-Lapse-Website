@@ -5,8 +5,8 @@
     <div class="pointer-events-none absolute -top-40 -left-24 -z-10 size-[34rem] rounded-full bg-brand-400/15 blur-3xl"></div>
 
     <div @class([
-        'mx-auto max-w-7xl px-6 pt-20 pb-20 sm:pt-28 sm:pb-24',
-        'grid items-center gap-16 lg:grid-cols-12' => isset($aside),
+        'mx-auto max-w-7xl px-6 pt-8 pb-9 sm:pt-10 sm:pb-11',
+        'grid items-center gap-10 lg:grid-cols-12' => isset($aside),
     ])>
         <div @class(['lg:col-span-7' => isset($aside)])>
             @if ($eyebrow)
@@ -14,9 +14,9 @@
                     <span class="h-px w-8 bg-brand-400"></span>{{ $eyebrow }}
                 </p>
             @endif
-            <h1 class="mt-6 max-w-4xl font-display text-4xl font-semibold leading-[1.05] sm:text-6xl">{{ $title }}</h1>
+            <h1 class="mt-4 max-w-4xl font-display text-3xl font-semibold leading-[1.08] sm:text-5xl">{{ $title }}</h1>
             @if ($lead)
-                <p class="mt-6 max-w-2xl text-lg leading-relaxed text-stone-400">{{ $lead }}</p>
+                <p class="mt-4 max-w-2xl text-base leading-relaxed text-stone-400 sm:text-lg">{{ $lead }}</p>
             @endif
             {{ $slot }}
         </div>

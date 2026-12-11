@@ -8,7 +8,7 @@
         'x500' => 'Solar',
         't330' => 'Lightweight',
     ];
-    $price = fn ($product) => '$'.number_format($product->sale_price ?? $product->price, 0);
+    $price = fn ($product) => \App\Models\Product::money($product->sale_price ?? $product->price, 0);
 @endphp
 
 @section('content')
@@ -18,19 +18,19 @@
         <div class="bg-grid pointer-events-none absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]"></div>
         <div class="pointer-events-none absolute top-1/3 right-0 -z-10 size-[40rem] rounded-full bg-brand-400/15 blur-3xl"></div>
 
-        <div class="mx-auto grid max-w-7xl gap-16 px-6 pt-20 pb-24 lg:grid-cols-12 lg:items-center lg:pt-28 lg:pb-32">
+        <div class="mx-auto grid max-w-7xl gap-8 px-6 pt-8 pb-10 lg:grid-cols-12 lg:items-center lg:pt-10 lg:pb-12">
             <div class="lg:col-span-6">
                 <p class="eyebrow flex items-center gap-3 text-brand-300"><span class="h-px w-8 bg-brand-400"></span> ATLI India · Professional time-lapse</p>
-                <h1 class="mt-7 font-display text-5xl leading-[1.02] font-semibold sm:text-6xl xl:text-7xl">
+                <h1 class="mt-4 font-display text-4xl leading-[1.04] font-semibold sm:text-5xl xl:text-6xl">
                     Every day of the build.<br>
                     <span class="bg-gradient-to-r from-brand-200 via-brand-400 to-brand-300 bg-clip-text text-transparent">In minutes.</span>
                 </h1>
-                <p class="mt-7 max-w-xl text-lg leading-relaxed text-stone-400">{{ $settings->tagline }}</p>
-                <div class="mt-10 flex flex-wrap items-center gap-4">
+                <p class="mt-4 max-w-xl text-base leading-relaxed text-stone-400 lg:text-lg">{{ $settings->tagline }}</p>
+                <div class="mt-6 flex flex-wrap items-center gap-4">
                     <a href="{{ route('products.index') }}" class="btn btn-primary">Explore cameras <x-heroicon-o-arrow-right class="size-4" /></a>
                     <a href="{{ route('choose-camera') }}" class="btn btn-ghost-dark">Need help choosing?</a>
                 </div>
-                <dl class="mt-14 grid max-w-lg grid-cols-3 gap-6 border-t border-white/10 pt-8">
+                <dl class="mt-7 grid max-w-lg grid-cols-3 gap-6 border-t border-white/10 pt-5">
                     <div><dt class="text-xs text-stone-500">Resolution</dt><dd class="mt-1 font-display text-2xl font-semibold">4K UHD</dd></div>
                     <div><dt class="text-xs text-stone-500">Housing</dt><dd class="mt-1 font-display text-2xl font-semibold">IP67</dd></div>
                     <div><dt class="text-xs text-stone-500">Subscription</dt><dd class="mt-1 font-display text-2xl font-semibold">None</dd></div>
@@ -39,7 +39,7 @@
 
             <div class="relative lg:col-span-6">
                 <div class="relative overflow-hidden rounded-[2rem] ring-1 ring-white/10 shadow-2xl shadow-black/60">
-                    <img src="{{ asset('storage/products/atli/atl4500g.webp') }}" alt="ATLI ATL4500G 4K construction time-lapse camera on a building site" class="aspect-[4/3] w-full object-cover" fetchpriority="high">
+                    <img src="{{ asset('storage/products/atli/atl4500g.webp') }}" alt="ATLI ATL4500G 4K construction time-lapse camera on a building site" class="aspect-[4/3] w-full object-cover lg:aspect-auto lg:h-[24rem] xl:h-[26rem]" fetchpriority="high">
                     <div class="absolute inset-0 bg-gradient-to-t from-ink via-ink/30 to-transparent"></div>
                     <div class="absolute right-6 bottom-6 left-6 flex items-end justify-between gap-4">
                         <div>
@@ -70,7 +70,7 @@
                 ['6', 'Daily schedule slots'],
                 ['1 yr', 'Warranty, serviced in India'],
             ] as [$value, $label])
-                <div class="py-10 text-center md:px-4">
+                <div class="py-6 text-center md:px-4">
                     <p class="font-display text-4xl font-semibold text-stone-900">{{ $value }}</p>
                     <p class="mt-2 text-xs tracking-wide text-stone-500">{{ $label }}</p>
                 </div>
@@ -79,7 +79,7 @@
     </section>
 
     {{-- Lineup --}}
-    <section class="mx-auto max-w-7xl px-6 py-20">
+    <section class="mx-auto max-w-7xl px-6 py-10">
         <div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <div>
                 <p class="eyebrow text-brand-700">The lineup</p>
@@ -91,7 +91,7 @@
             </div>
         </div>
 
-        <div class="mt-12 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
+        <div class="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
             @foreach ($cameras->flatten(1) as $product)
                 <a href="{{ route('products.show', $product) }}" class="group relative flex flex-col overflow-hidden rounded-2xl bg-stone-100 ring-1 ring-stone-200/80 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-stone-300/60">
                     <div class="relative aspect-[4/3] overflow-hidden bg-white">
@@ -116,10 +116,10 @@
     </section>
 
     {{-- Why ATLI --}}
-    <section id="why-atli" class="scroll-mt-20 bg-stone-100/70 py-16">
+    <section id="why-atli" class="scroll-mt-24 md:scroll-mt-32 bg-stone-100/70 py-10">
         <div class="mx-auto max-w-7xl px-6">
             {{-- Story --}}
-            <div class="grid gap-12 lg:grid-cols-12 lg:items-center">
+            <div class="grid gap-10 lg:grid-cols-12 lg:items-center">
                 <div class="relative mx-auto w-full max-w-md lg:col-span-5 lg:max-w-none">
                     <img src="{{ asset('storage/products/atli/atl4500.webp') }}" alt="ATL4500 time-lapse camera recording a construction site at sunset" loading="lazy" class="aspect-[4/3] w-full rounded-3xl bg-white object-cover shadow-lg shadow-stone-300/40">
                     <div class="absolute top-4 left-4 rounded-xl border border-stone-200 bg-white/95 px-4 py-2 shadow">
@@ -157,7 +157,7 @@
             </div>
 
             {{-- Ecosystem --}}
-            <div class="mt-16">
+            <div class="mt-7">
                 <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
                     <h3 class="font-display text-xl font-semibold text-stone-900">One ecosystem, end to end.</h3>
                     <a href="{{ route('about') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-stone-900 underline decoration-brand-400 decoration-2 underline-offset-8 hover:decoration-stone-900">More about ATLI <x-heroicon-o-arrow-right class="size-4" /></a>
@@ -204,7 +204,7 @@
     </section>
 
     {{-- Industry --}}
-    <section class="relative isolate overflow-hidden bg-ink py-28 text-white">
+    <section class="relative isolate overflow-hidden bg-ink py-14 text-white">
         <div class="bg-grid pointer-events-none absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,black,transparent)]"></div>
         <div class="mx-auto max-w-7xl px-6">
             <div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
@@ -214,20 +214,20 @@
                 </div>
                 <a href="{{ route('solutions.construction') }}" class="btn btn-ghost-dark shrink-0">Explore the solution</a>
             </div>
-            <div class="mt-16 grid gap-px overflow-hidden rounded-3xl bg-white/10 md:grid-cols-3">
+            <div class="mt-8 grid gap-px overflow-hidden rounded-3xl bg-white/10 md:grid-cols-3">
                 @foreach ([
                     ['01', 'Track & verify', 'A timestamped visual record of quality and sequence that settles disputes before they start.'],
                     ['02', 'Monitor remotely', 'Check progress from the office, plan deliveries and cut site visits, with live view over 4G.'],
                     ['03', 'Market the project', '4K progress films for buyer updates, launches, social media and winning the next bid.'],
                 ] as [$n, $heading, $text])
-                    <div class="bg-ink p-10">
+                    <div class="bg-ink p-7">
                         <p class="font-display text-sm font-semibold text-brand-400">{{ $n }}</p>
-                        <h3 class="mt-6 font-display text-2xl font-semibold">{{ $heading }}</h3>
+                        <h3 class="mt-4 font-display text-2xl font-semibold">{{ $heading }}</h3>
                         <p class="mt-3 text-sm leading-relaxed text-stone-400">{{ $text }}</p>
                     </div>
                 @endforeach
             </div>
-            <div class="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-sm text-stone-400">
+            <div class="mt-6 flex flex-wrap gap-x-8 gap-y-3 text-sm text-stone-400">
                 <a href="{{ route('case-studies') }}" class="hover:text-white">Case studies →</a>
                 <a href="{{ route('gallery') }}" class="hover:text-white">Watch the gallery →</a>
                 <a href="{{ route('service') }}" class="hover:text-white">Installation service →</a>
@@ -236,10 +236,10 @@
     </section>
 
     {{-- Support --}}
-    <section class="mx-auto max-w-7xl px-6 py-28">
+    <section class="mx-auto max-w-7xl px-6 py-14">
         <p class="eyebrow text-brand-700">Set-up & support</p>
         <h2 class="mt-4 font-display text-4xl font-semibold text-stone-900">Everything you need after the box opens.</h2>
-        <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             @foreach ([
                 ['device-phone-mobile', 'App download', 'ATLI Cam+ & ATLI Desk', route('apps')],
                 ['calculator', 'Timelapse calculator', 'Video length, interval & duration', route('calculator')],
@@ -250,7 +250,7 @@
                     <span class="flex size-11 items-center justify-center rounded-full bg-stone-100 text-stone-900 transition group-hover:bg-ink group-hover:text-brand-300">
                         <x-dynamic-component :component="'heroicon-o-'.$icon" class="size-5" />
                     </span>
-                    <p class="mt-8 font-display text-lg font-semibold text-stone-900">{{ $heading }}</p>
+                    <p class="mt-5 font-display text-lg font-semibold text-stone-900">{{ $heading }}</p>
                     <p class="mt-1 text-sm text-stone-500">{{ $text }}</p>
                 </a>
             @endforeach

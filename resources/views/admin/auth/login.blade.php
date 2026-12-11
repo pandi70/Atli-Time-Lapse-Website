@@ -146,14 +146,14 @@
                     <label for="email">Email Address</label>
                     <div class="input-wrap">
                         <x-heroicon-o-envelope class="input-icon" />
-                        <input type="email" id="email" name="email" value="{{ old('email') }}" required autofocus placeholder="admin@example.com">
+                        <input type="email" id="email" name="email" value="{{ old('email') }}" required autofocus maxlength="150" autocomplete="username" placeholder="admin@example.com">
                     </div>
                 </div>
                 <div class="form-group">
                     <label for="password">Password</label>
                     <div class="input-wrap">
                         <x-heroicon-o-lock-closed class="input-icon" />
-                        <input type="password" id="password" name="password" required placeholder="••••••••">
+                        <input type="password" id="password" name="password" required maxlength="255" autocomplete="current-password" placeholder="••••••••">
                     </div>
                 </div>
 

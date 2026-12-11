@@ -6,8 +6,10 @@ use App\Mail\PartnerApplicationSubmitted;
 use App\Models\CompanySetting;
 use App\Models\PartnerApplication;
 use App\Models\Region;
+use App\Support\FormRules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
@@ -23,15 +25,26 @@ class PartnerController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        // Accept a bare domain ("atli.in", "www.atli.in") and store it as an https:// URL.
+        $website = trim((string) $request->input('website'));
+        if ($website !== '' && ! preg_match('~^https?://~i', $website)) {
+            $request->merge(['website' => 'https://'.$website]);
+        }
+
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'business_email' => ['required', 'email', 'max:255'],
-            'company_name' => ['required', 'string', 'max:255'],
-            'website' => ['nullable', 'url', 'max:255'],
-            'region' => ['required', 'string', 'exists:regions,name'],
-            'partner_type' => ['required', 'string', 'in:Distributor,Reseller,System Integrator,Other'],
-            'message' => ['nullable', 'string', 'max:5000'],
-        ]);
+            'first_name' => FormRules::personName(),
+            'last_name' => FormRules::personName(),
+            'business_email' => FormRules::email(),
+            'phone' => FormRules::mobile(),
+            'company_name' => FormRules::orgName(),
+            'website' => FormRules::url(),
+            'region' => ['required', 'string', Rule::exists('regions', 'name')->where('is_active', true)],
+            'partner_type' => ['required', 'string', Rule::in(PartnerApplication::PARTNER_TYPES)],
+            'message' => FormRules::message(required: false),
+            'hp_website' => FormRules::honeypot(),
+        ], FormRules::messages(), ['phone' => 'mobile number']);
+        unset($data['hp_website']);
+        $data['name'] = $data['first_name'].' '.$data['last_name'];
 
         $application = PartnerApplication::create($data + ['status' => 'new']);
 
@@ -50,6 +63,6 @@ class PartnerController extends Controller
 
         return redirect()
             ->route('become-a-partner')
-            ->with('status', "Thanks {$data['name']}, we've received your application and will be in touch soon.");
+            ->with('status', "Thanks {$data['first_name']}, we've received your application and will be in touch soon.");
     }
 }

@@ -18,8 +18,8 @@ class AuthController extends Controller
     public function login(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
+            'email' => ['required', 'string', 'email:rfc', 'max:150'],
+            'password' => ['required', 'string', 'max:255'],
         ]);
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {

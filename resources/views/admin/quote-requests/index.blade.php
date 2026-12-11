@@ -8,11 +8,7 @@
 
     <div class="card">
         <x-admin.status-tabs :statuses="\App\Models\QuoteRequest::STATUSES" :counts="$statusCounts" :current="$status" />
-        <x-admin.toolbar :search="$search" placeholder="Search company, name, email…">
-            @if ($status)
-                <input type="hidden" name="status" value="{{ $status }}">
-            @endif
-        </x-admin.toolbar>
+        <x-admin.toolbar :search="$search" placeholder="Search company, name, email…" />
         <div class="table-wrap">
             <table>
                 <thead>
@@ -39,12 +35,12 @@
                             <td><x-admin.status-badge :status="$quoteRequest->status" /></td>
                             <td class="nowrap muted">{{ $quoteRequest->created_at->format('d M Y') }}</td>
                             <td class="nowrap" style="text-align:right">
-                                <a href="{{ route('admin.quote-requests.show', $quoteRequest) }}" class="btn btn-light btn-sm" title="View details"><x-heroicon-o-eye /></a>
+                                <a href="{{ route('admin.quote-requests.show', $quoteRequest) }}" class="btn btn-light btn-sm" title="View details"><x-admin.icon name="eye" /></a>
                                 <x-admin.delete-button :action="route('admin.quote-requests.destroy', $quoteRequest)" />
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="9"><div class="empty"><x-heroicon-o-document-text />No quote requests yet.</div></td></tr>
+                        <tr><td colspan="9"><div class="empty"><x-admin.icon name="document-text" />No quote requests yet.</div></td></tr>
                     @endforelse
                 </tbody>
             </table>

@@ -12,9 +12,9 @@
 
 @section('content')
     <x-page-hero eyebrow="Support · Downloads" title="Downloads & product manuals"
-        lead="Apps, specification sheets and user manuals for every ATLI camera." />
+        lead="Apps and specification sheets for every ATLI camera, plus user manuals as they're published." />
 
-    <section class="mx-auto max-w-5xl px-6 py-20 space-y-16">
+    <section class="mx-auto max-w-5xl px-6 py-10 space-y-10">
         <div>
             <h2 class="font-display text-2xl text-stone-900">Apps</h2>
             <div class="mt-6 grid gap-4 sm:grid-cols-2">
@@ -35,7 +35,7 @@
                 @foreach ($specSheets as [$name, $slug, $url])
                     <li class="flex items-center justify-between gap-4 px-5 py-4">
                         <a href="{{ route('products.show', $slug) }}" class="font-medium text-stone-900 hover:text-brand-700">{{ $name }}</a>
-                        <a href="{{ $url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-sm text-brand-700 hover:text-brand-800"><x-heroicon-o-arrow-down-tray class="size-4" /> PDF</a>
+                        <a href="{{ $url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-sm text-brand-700 hover:text-brand-800"><x-heroicon-o-arrow-down-tray class="size-4" /> PDF<span class="sr-only"> specification sheet for {{ $name }}</span></a>
                     </li>
                 @endforeach
             </ul>
@@ -53,7 +53,7 @@
                                 <span class="block font-medium text-stone-900">{{ $document->label }}</span>
                                 @if ($document->product)<span class="text-sm text-stone-500">{{ $document->product->name }}</span>@endif
                             </span>
-                            <a href="{{ asset('storage/'.$document->file_path) }}" target="_blank" class="inline-flex items-center gap-1.5 text-sm text-brand-700 hover:text-brand-800"><x-heroicon-o-arrow-down-tray class="size-4" /> Download</a>
+                            <a href="{{ asset('storage/'.$document->file_path) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-sm text-brand-700 hover:text-brand-800"><x-heroicon-o-arrow-down-tray class="size-4" /> Download<span class="sr-only"> {{ $document->label }}{{ $document->product ? ' for '.$document->product->name : '' }}</span></a>
                         </li>
                     @endforeach
                 </ul>

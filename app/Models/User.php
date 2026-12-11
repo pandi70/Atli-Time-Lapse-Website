@@ -26,6 +26,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'notifications_cleared_at' => 'datetime',
             'password' => 'hashed',
         ];
     }

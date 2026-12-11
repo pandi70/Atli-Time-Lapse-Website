@@ -4,7 +4,7 @@
 
     <x-page-hero eyebrow="ATLI India · Why ATLI" title="Time-lapse. Simplified."
         lead="Professional time-lapse should be accessible, reliable and effortless. ATLI builds the cameras, apps and services that make it so, and ATLI India brings them to construction, real-estate and research projects across the country.">
-        <div class="mt-10 flex flex-wrap gap-4">
+        <div class="mt-7 flex flex-wrap gap-4">
             <a href="{{ route('products.index') }}" class="rounded-full bg-brand-400 px-7 py-3 text-sm font-semibold text-ink hover:bg-brand-300">Explore cameras</a>
             <a href="{{ route('choose-camera') }}" class="rounded-full border border-stone-700 px-7 py-3 text-sm font-medium text-stone-200 hover:border-stone-500">Need help choosing?</a>
         </div>
@@ -37,7 +37,7 @@
         </x-slot:aside>
     </x-page-hero>
 
-    <section class="mx-auto max-w-4xl px-6 py-24">
+    <section class="mx-auto max-w-4xl px-6 py-10">
         <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand-700">Our story</p>
         <h2 class="mt-4 font-display text-3xl tracking-tight text-stone-900">Built from the tools we wished we had in the field</h2>
         <div class="mt-8 space-y-5 text-lg leading-relaxed text-stone-600">
@@ -46,13 +46,13 @@
         </div>
     </section>
 
-    <section class="border-y border-stone-200 bg-stone-50 py-24">
+    <section class="border-y border-stone-200 bg-stone-50 py-10">
         <div class="mx-auto max-w-7xl px-6">
             <div class="mx-auto max-w-xl text-center">
                 <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand-700">Why ATLI</p>
                 <h2 class="mt-4 font-display text-3xl tracking-tight text-stone-900">Proven on the jobsite</h2>
             </div>
-            <div class="mt-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach ([
                     ['shield-check', 'Rugged durability', 'IP67 and IP65 housings built to run unattended through rain, dust and heat, for months or years.'],
                     ['sparkles', 'Pro tech, simplified', '4K Sony STARVIS sensors, 4G LTE, solar power and in-camera video assembly, all set up from your phone.'],
@@ -71,9 +71,9 @@
         </div>
     </section>
 
-    <section class="mx-auto max-w-7xl px-6 py-24">
+    <section class="mx-auto max-w-7xl px-6 py-10">
         <h2 class="font-display text-3xl tracking-tight text-stone-900">One ecosystem, end to end</h2>
-        <div class="mt-12 grid gap-6 md:grid-cols-3">
+        <div class="mt-8 grid gap-6 md:grid-cols-3">
             <a href="{{ route('products.index') }}" class="rounded-2xl border border-stone-200 p-7 hover:border-brand-400">
                 <x-heroicon-o-camera class="size-6 text-brand-700" />
                 <h3 class="mt-4 font-display text-xl text-stone-900">Cameras</h3>
@@ -93,14 +93,14 @@
     </section>
 
     <section class="bg-stone-950">
-        <div class="mx-auto max-w-3xl px-6 py-24 text-center text-white">
+        <div class="mx-auto max-w-3xl px-6 py-10 text-center text-white">
             <h2 class="font-display text-3xl tracking-tight sm:text-4xl">Talk to ATLI India</h2>
             <p class="mt-4 text-stone-400">{{ $settings->address }}</p>
-            <div class="mt-10 flex flex-wrap justify-center gap-4">
+            <div class="mt-7 flex flex-wrap justify-center gap-4">
                 <a href="{{ route('contact') }}" class="inline-flex items-center gap-2 rounded-full bg-brand-400 px-7 py-3 text-sm font-semibold text-ink transition hover:bg-brand-300">
                     Get in touch <x-heroicon-o-arrow-right class="size-4" />
                 </a>
-                <a href="{{ route('become-a-partner') }}" class="rounded-full border border-stone-700 px-7 py-3 text-sm font-medium text-stone-200 hover:border-stone-500">Partner Portal</a>
+                <a href="{{ route('become-a-partner') }}" class="rounded-full border border-stone-700 px-7 py-3 text-sm font-medium text-stone-200 hover:border-stone-500">Become a Partner</a>
             </div>
         </div>
     </section>

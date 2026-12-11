@@ -126,4 +126,10 @@ class Product extends Model
             ->values()
             ->all();
     }
+
+    /** Public price display. Catalogue prices are in US dollars, so the currency is shown explicitly. */
+    public static function money(float|int|string|null $amount, int $decimals = 2): string
+    {
+        return 'US$'.number_format((float) $amount, $decimals);
+    }
 }

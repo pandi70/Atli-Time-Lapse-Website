@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\FormRules;
 use App\Http\Controllers\Controller;
 use App\Mail\AdminReply;
 use App\Models\CompanySetting;
@@ -29,11 +30,11 @@ class InboxReplyController extends Controller
         }
 
         $data = $request->validate([
-            'reply_to' => ['required', 'email', 'max:255'],
-            'reply_cc' => ['nullable', 'email', 'max:255'],
-            'reply_subject' => ['required', 'string', 'max:255'],
-            'reply_message' => ['required', 'string', 'max:20000'],
-        ], [], [
+            'reply_to' => FormRules::email(),
+            'reply_cc' => [...FormRules::email(required: false), 'different:reply_to'],
+            'reply_subject' => ['required', 'string', 'min:3', 'max:200'],
+            'reply_message' => ['required', 'string', 'min:10', 'max:20000'],
+        ], FormRules::messages(), [
             'reply_to' => 'recipient', 'reply_cc' => 'CC', 'reply_subject' => 'subject', 'reply_message' => 'message',
         ]);
 

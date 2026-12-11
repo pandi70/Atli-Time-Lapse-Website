@@ -8,11 +8,7 @@
 
     <div class="card">
         <x-admin.status-tabs :statuses="$statuses" :counts="$statusCounts" :current="$status" />
-        <x-admin.toolbar :search="$search" placeholder="Search {{ strtolower($source['label']) }}…">
-            @if ($status)
-                <input type="hidden" name="status" value="{{ $status }}">
-            @endif
-        </x-admin.toolbar>
+        <x-admin.toolbar :search="$search" placeholder="Search {{ strtolower($source['label']) }}…" />
 
         <div class="inbox-list">
             @forelse ($items as $item)
@@ -32,14 +28,14 @@
                         <span class="muted small nowrap" title="{{ $item->created_at->format('d M Y, H:i') }}">{{ $item->created_at->diffForHumans() }}</span>
                     </div>
                     <div class="inbox-actions">
-                        <a href="{{ route($source['route'].'.show', $item) }}#reply" class="btn btn-light btn-sm" title="Reply by email"><x-heroicon-o-envelope /></a>
-                        <a href="{{ route($source['route'].'.show', $item) }}" class="btn btn-light btn-sm" title="View details"><x-heroicon-o-eye /></a>
+                        <a href="{{ route($source['route'].'.show', $item) }}#reply" class="btn btn-light btn-sm" title="Reply by email"><x-admin.icon name="envelope" /></a>
+                        <a href="{{ route($source['route'].'.show', $item) }}" class="btn btn-light btn-sm" title="View details"><x-admin.icon name="eye" /></a>
                         <x-admin.delete-button :action="route($source['route'].'.destroy', $item)" />
                     </div>
                 </div>
             @empty
                 <div class="empty">
-                    <x-dynamic-component :component="'heroicon-o-'.$source['icon']" />
+                    <x-admin.icon :name="$source['icon']" />
                     @if ($search || $status)
                         Nothing matches this filter.
                     @else

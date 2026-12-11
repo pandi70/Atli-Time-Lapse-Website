@@ -20,6 +20,7 @@ class QuoteRequestController extends Controller
 
     public function index(Request $request): View
     {
+        AdminInbox::rememberListUrl('quote-requests');
         $search = $request->string('search')->trim()->toString();
         $status = $request->string('status')->toString();
         $status = array_key_exists($status, QuoteRequest::statuses()) ? $status : '';

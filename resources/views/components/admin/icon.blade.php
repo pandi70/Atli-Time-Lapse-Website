@@ -1,0 +1,63 @@
+@props(['name'])
+
+{{--
+    Admin icons use Font Awesome 6 (same icon set and sizes as the Power Tech admin).
+    `name` keeps the icon names used across the admin (sidebar, inbox sources, templates) and maps them here.
+--}}
+@php
+    $map = [
+        'arrow-down-tray' => 'fa-download',
+        'arrow-left' => 'fa-arrow-left',
+        'arrow-path' => 'fa-rotate',
+        'arrow-right-on-rectangle' => 'fa-right-from-bracket',
+        'arrow-top-right-on-square' => 'fa-up-right-from-square',
+        'bars-2' => 'fa-grip-lines',
+        'bars-3' => 'fa-bars',
+        'bell' => 'fa-bell',
+        'bolt' => 'fa-bolt',
+        'briefcase' => 'fa-briefcase',
+        'building-office' => 'fa-building',
+        'camera' => 'fa-camera',
+        'chart-bar' => 'fa-chart-column',
+        'chart-pie' => 'fa-chart-pie',
+        'chat-bubble-bottom-center-text' => 'fa-comment-dots',
+        'chat-bubble-left-right' => 'fa-comments',
+        'check' => 'fa-check',
+        'check-circle' => 'fa-circle-check',
+        'chevron-down' => 'fa-chevron-down',
+        'chevron-left' => 'fa-chevron-left',
+        'chevron-right' => 'fa-chevron-right',
+        'cube' => 'fa-cube',
+        'currency-dollar' => 'fa-dollar-sign',
+        'document-text' => 'fa-file-lines',
+        'envelope' => 'fa-envelope',
+        'exclamation-triangle' => 'fa-triangle-exclamation',
+        'eye' => 'fa-eye',
+        'eye-slash' => 'fa-eye-slash',
+        'globe-alt' => 'fa-globe',
+        'identification' => 'fa-id-card',
+        'inbox' => 'fa-inbox',
+        'inbox-stack' => 'fa-inbox',
+        'information-circle' => 'fa-circle-info',
+        'key' => 'fa-key',
+        'list-bullet' => 'fa-list-ul',
+        'lock-closed' => 'fa-lock',
+        'magnifying-glass' => 'fa-magnifying-glass',
+        'paper-airplane' => 'fa-paper-plane',
+        'pencil' => 'fa-pen',
+        'pencil-square' => 'fa-pen-to-square',
+        'photo' => 'fa-image',
+        'plus' => 'fa-plus',
+        'shield-check' => 'fa-shield-halved',
+        'sparkles' => 'fa-wand-magic-sparkles',
+        'squares-2x2' => 'fa-table-cells-large',
+        'trash' => 'fa-trash',
+        'user-circle' => 'fa-circle-user',
+        'users' => 'fa-users',
+        'wifi' => 'fa-wifi',
+        'wrench' => 'fa-wrench',
+        'wrench-screwdriver' => 'fa-screwdriver-wrench',
+        'x-mark' => 'fa-xmark',
+    ];
+@endphp
+<i {{ $attributes->merge(['class' => 'fas '.($map[$name] ?? 'fa-circle')]) }} aria-hidden="true"></i>

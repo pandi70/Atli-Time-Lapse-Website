@@ -14,11 +14,11 @@ Route::get('/products', [ProductController::class, 'index'])->name('products.ind
 Route::get('/products/{product}', [ProductController::class, 'show'])->name('products.show');
 Route::get('/about', [AboutController::class, 'index'])->name('about');
 Route::get('/contact', [ContactController::class, 'index'])->name('contact');
-Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
+Route::post('/contact', [ContactController::class, 'store'])->name('contact.store')->middleware('throttle:10,1');
 Route::get('/become-a-partner', [PartnerController::class, 'index'])->name('become-a-partner');
-Route::post('/become-a-partner', [PartnerController::class, 'store'])->name('become-a-partner.store');
+Route::post('/become-a-partner', [PartnerController::class, 'store'])->name('become-a-partner.store')->middleware('throttle:10,1');
 Route::get('/request-quote', [QuoteRequestController::class, 'index'])->name('request-quote');
-Route::post('/request-quote', [QuoteRequestController::class, 'store'])->name('request-quote.store');
+Route::post('/request-quote', [QuoteRequestController::class, 'store'])->name('request-quote.store')->middleware('throttle:10,1');
 
 // Cameras & solutions
 Route::view('/compare-cameras', 'pages.compare')->name('compare');
@@ -34,9 +34,9 @@ Route::view('/timelapse-calculator', 'pages.calculator')->name('calculator');
 Route::view('/downloads', 'pages.downloads')->name('downloads');
 Route::view('/help-center', 'pages.faq')->name('faq');
 Route::get('/warranty-registration', [SupportFormController::class, 'warranty'])->name('warranty');
-Route::post('/warranty-registration', [SupportFormController::class, 'storeWarranty'])->name('warranty.store');
+Route::post('/warranty-registration', [SupportFormController::class, 'storeWarranty'])->name('warranty.store')->middleware('throttle:10,1');
 Route::get('/service', [SupportFormController::class, 'service'])->name('service');
-Route::post('/service', [SupportFormController::class, 'storeService'])->name('service.store');
+Route::post('/service', [SupportFormController::class, 'storeService'])->name('service.store')->middleware('throttle:10,1');
 
 // Content
 Route::view('/blog', 'pages.blog')->name('blog');
