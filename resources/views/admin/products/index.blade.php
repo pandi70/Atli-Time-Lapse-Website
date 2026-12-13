@@ -27,8 +27,8 @@
                             </td>
                             <td><a class="link" href="{{ route('admin.products.edit', $product) }}">{{ $product->name }}</a></td>
                             <td><span class="badge badge-blue">{{ $product->category->name }}</span></td>
-                            <td class="nowrap">${{ number_format($product->price, 2) }}</td>
-                            <td class="nowrap muted">{{ $product->sale_price ? '$'.number_format($product->sale_price, 2) : '—' }}</td>
+                            <td class="nowrap">{{ \App\Models\Product::money($product->price) }}</td>
+                            <td class="nowrap muted">{{ $product->sale_price ? \App\Models\Product::money($product->sale_price) : '—' }}</td>
                             <td>
                                 @if ($product->is_featured)
                                     <span class="badge badge-yellow">Featured</span>

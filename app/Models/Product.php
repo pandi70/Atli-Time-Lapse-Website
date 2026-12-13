@@ -127,9 +127,29 @@ class Product extends Model
             ->all();
     }
 
-    /** Public price display. Catalogue prices are in US dollars, so the currency is shown explicitly. */
-    public static function money(float|int|string|null $amount, int $decimals = 2): string
+    /**
+     * Price display in Indian rupees with Indian digit grouping: 325400 → "₹3,25,400".
+     * Paise are only shown when the amount isn't a whole number.
+     */
+    public static function money(float|int|string|null $amount, int $decimals = 0): string
     {
-        return 'US$'.number_format((float) $amount, $decimals);
+        $amount = round((float) $amount, 2);
+        $negative = $amount < 0;
+        $amount = abs($amount);
+
+        $whole = (string) (int) floor($amount);
+        $fraction = $amount - floor($amount);
+
+        // Last three digits, then groups of two (lakh, crore).
+        if (strlen($whole) > 3) {
+            $head = substr($whole, 0, -3);
+            $whole = preg_replace('/\B(?=(\d{2})+$)/', ',', $head).','.substr($whole, -3);
+        }
+
+        $paise = ($decimals > 0 || $fraction > 0.004)
+            ? '.'.str_pad((string) round($fraction * 100), 2, '0', STR_PAD_LEFT)
+            : '';
+
+        return ($negative ? '-' : '').'₹'.$whole.$paise;
     }
 }

@@ -29,6 +29,7 @@
         'chevron-right' => 'fa-chevron-right',
         'cube' => 'fa-cube',
         'currency-dollar' => 'fa-dollar-sign',
+        'currency-rupee' => 'fa-indian-rupee-sign',
         'document-text' => 'fa-file-lines',
         'envelope' => 'fa-envelope',
         'exclamation-triangle' => 'fa-triangle-exclamation',

@@ -198,19 +198,19 @@
                 </section>
 
                 <section class="card">
-                    <div class="card-header"><h2><x-admin.icon name="currency-dollar" /> Pricing</h2></div>
+                    <div class="card-header"><h2><x-admin.icon name="currency-rupee" /> Pricing (INR)</h2></div>
                     <div class="card-body space-y-4">
                         <div>
                             <label for="price" class="form-label">Price <span class="req">*</span></label>
                             <div class="input-group">
-                                <span class="input-addon">$</span>
+                                <span class="input-addon">₹</span>
                                 <input type="number" step="0.01" min="0" name="price" id="price" max="99999999" required value="{{ old('price', $product->price) }}" class="input-bare" placeholder="0.00">
                             </div>
                         </div>
                         <div>
                             <label for="sale_price" class="form-label">Sale price</label>
                             <div class="input-group">
-                                <span class="input-addon">$</span>
+                                <span class="input-addon">₹</span>
                                 <input type="number" step="0.01" min="0" name="sale_price" id="sale_price" max="99999999" value="{{ old('sale_price', $product->sale_price) }}" class="input-bare" placeholder="Leave empty if not on sale">
                             </div>
                         </div>

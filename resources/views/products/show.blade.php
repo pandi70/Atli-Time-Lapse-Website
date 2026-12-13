@@ -64,7 +64,7 @@
                     @endif
                 </p>
                 <p class="mt-2 text-xs text-stone-500">
-                    Prices in US dollars (USD). For INR pricing, taxes and delivery in India,
+                    Prices in Indian rupees (INR). For GST, installation, delivery or bulk pricing,
                     <a href="{{ route('request-quote', ['product_id' => $product->id]) }}" class="text-brand-700 underline">request a quote</a>.
                 </p>
 
