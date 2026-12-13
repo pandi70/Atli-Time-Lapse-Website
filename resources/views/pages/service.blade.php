@@ -39,15 +39,16 @@
             @csrf
             <x-honeypot />
 
-            <x-form-section number="1" title="What do you need?" section="type" first class="sm:grid-cols-2">
+            <x-form-section number="1" title="What do you need?" section="type" first cols="sm:grid-cols-2">
                 @foreach ($serviceTypes as $i => $type)
-                    <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-stone-200 p-3 text-sm transition hover:border-brand-400 has-checked:border-brand-400 has-checked:bg-brand-50 has-focus-visible:ring-2 has-focus-visible:ring-brand-400/40">
+                    <label class="group flex min-w-0 cursor-pointer items-center gap-3 rounded-xl border border-stone-200 px-4 py-3 text-sm transition hover:border-brand-400 has-checked:border-brand-400 has-checked:bg-brand-50 has-focus-visible:ring-2 has-focus-visible:ring-brand-400/40">
                         <input type="radio" name="request_type" value="{{ $type }}" class="sr-only" required @checked(old('request_type') === $type)
                             data-msg-required="Choose what you need help with." aria-describedby="request_type-error">
                         <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-stone-100 text-brand-700">
                             <x-dynamic-component :component="$typeIcons[$i] ?? 'heroicon-o-wrench'" class="size-5" />
                         </span>
-                        <span class="font-medium text-stone-900">{{ $type }}</span>
+                        <span class="flex-1 font-medium leading-snug text-stone-900">{{ $type }}</span>
+                        <span class="hidden size-5 shrink-0 items-center justify-center rounded-full bg-brand-400 text-ink group-has-checked:flex" aria-hidden="true"><x-heroicon-o-check class="size-3.5" /></span>
                     </label>
                 @endforeach
                 <p id="request_type-error" class="field-error text-xs text-red-600 sm:col-span-2" @unless ($errors->has('request_type')) hidden @endunless>{{ $errors->first('request_type') }}</p>
