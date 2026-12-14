@@ -11,8 +11,11 @@ class ProductDocument extends Model
         'product_id',
         'label',
         'file_path',
+        'is_pamphlet',
         'sort_order',
     ];
+
+    protected $casts = ['is_pamphlet' => 'boolean'];
 
     public function product(): BelongsTo
     {

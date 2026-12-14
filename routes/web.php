@@ -43,3 +43,8 @@ Route::view('/blog', 'pages.blog')->name('blog');
 Route::redirect('/partner-portal', '/become-a-partner')->name('partner-portal');
 
 require __DIR__.'/admin.php';
+
+// Signed, expiring pamphlet download links used in CRM emails (EC-06).
+Route::get('crm/files', \App\Http\Controllers\CrmFileController::class)
+    ->middleware(['signed', 'throttle:60,1'])
+    ->name('crm.files.download');

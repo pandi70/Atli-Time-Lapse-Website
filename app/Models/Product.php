@@ -76,8 +76,15 @@ class Product extends Model
         'name',
         'slug',
         'sku',
+        'crm_type',
+        'hsn_sac',
+        'gst_rate',
         'price',
         'sale_price',
+        'floor_price',
+        'quote_description',
+        'requires_serial',
+        'warranty_months',
         'price_prefix',
         'short_description',
         'description',
@@ -96,6 +103,16 @@ class Product extends Model
         'is_active' => 'boolean',
         'price' => 'decimal:2',
         'sale_price' => 'decimal:2',
+        'floor_price' => 'decimal:2',
+        'gst_rate' => 'decimal:2',
+        'requires_serial' => 'boolean',
+    ];
+
+    /** CRM catalogue groups (FR-4.1). */
+    public const CRM_TYPES = [
+        'camera' => 'Hardware camera',
+        'accessory' => 'Accessory',
+        'service' => 'Service / misc',
     ];
 
     public function category(): BelongsTo
@@ -106,6 +123,18 @@ class Product extends Model
     public function documents(): HasMany
     {
         return $this->hasMany(ProductDocument::class)->orderBy('sort_order');
+    }
+
+    /** Datasheets that are auto-attached to quotes containing this product (FR-4.4). */
+    public function pamphlets(): HasMany
+    {
+        return $this->hasMany(ProductDocument::class)->where('is_pamphlet', true)->orderBy('sort_order');
+    }
+
+    /** Standard list price used on quotes. */
+    public function listPrice(): float
+    {
+        return (float) $this->price;
     }
 
     public function getRouteKeyName(): string

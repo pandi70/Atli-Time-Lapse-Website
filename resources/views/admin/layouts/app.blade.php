@@ -99,6 +99,7 @@
                         <a href="{{ route('admin.profile.edit') }}" class="ud-item">
                             <x-admin.icon name="user-circle" /> My Profile
                         </a>
+                        @can('admin.site')
                         <a href="{{ route('admin.users.index') }}" class="ud-item">
                             <x-admin.icon name="users" /> Admin Users
                         </a>
@@ -108,6 +109,7 @@
                         <a href="{{ route('admin.email-settings.edit') }}" class="ud-item">
                             <x-admin.icon name="envelope" /> Email Configuration
                         </a>
+                        @endcan
                         <form method="POST" action="{{ route('admin.logout') }}">
                             @csrf
                             <button type="submit" class="ud-item logout">

@@ -20,7 +20,7 @@ class ContactController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, \App\Services\Crm\WebsiteLeadBridge $crm): RedirectResponse
     {
         // The mini form in the site footer posts here too; its errors go in their own bag
         // so they show under the footer form, not on the full contact form.
@@ -41,6 +41,11 @@ class ContactController extends Controller
             'source' => $fromFooter ? 'footer' : 'contact',
             'status' => 'new',
         ]);
+
+        // Footer "Quick enquiry" also opens a CRM lead (FR-1.3).
+        if ($fromFooter) {
+            $crm->quickInquiry($data, $request);
+        }
 
         $settings = CompanySetting::current();
         $recipient = $settings->support_email ?: config('mail.from.address');

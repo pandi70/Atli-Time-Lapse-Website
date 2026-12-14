@@ -222,6 +222,54 @@
                 </section>
 
                 <section class="card">
+                    <div class="card-header"><h2><x-admin.icon name="document-currency" /> CRM & quotations</h2></div>
+                    <div class="card-body space-y-4">
+                        <p class="help">The price above is the standard list price on quotes.</p>
+                        <div>
+                            <label for="crm_type" class="form-label">Catalogue group</label>
+                            <select name="crm_type" id="crm_type" class="form-control">
+                                @foreach (\App\Models\Product::CRM_TYPES as $key => $label)
+                                    <option value="{{ $key }}" @selected(old('crm_type', $product->crm_type ?? 'camera') === $key)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="hsn_sac" class="form-label">HSN / SAC</label>
+                                <input type="text" name="hsn_sac" id="hsn_sac" maxlength="8" inputmode="numeric" value="{{ old('hsn_sac', $product->hsn_sac) }}" class="form-control" placeholder="e.g. 85258900">
+                            </div>
+                            <div>
+                                <label for="gst_rate" class="form-label">GST %</label>
+                                <select name="gst_rate" id="gst_rate" class="form-control">
+                                    @foreach ([0, 5, 12, 18, 28] as $rate)
+                                        <option value="{{ $rate }}" @selected((int) old('gst_rate', $product->gst_rate ?? 18) === $rate)>{{ $rate }}%</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="floor_price" class="form-label">Floor (minimum) price</label>
+                            <div class="input-group">
+                                <span class="input-addon">₹</span>
+                                <input type="number" step="0.01" min="0" name="floor_price" id="floor_price" max="99999999" value="{{ old('floor_price', $product->floor_price) }}" class="input-bare" placeholder="Quotes below this are flagged">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="quote_description" class="form-label">Short description on quote PDF</label>
+                            <textarea name="quote_description" id="quote_description" rows="2" maxlength="500" class="form-control">{{ old('quote_description', $product->quote_description) }}</textarea>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 items-end">
+                            <div>
+                                <label for="warranty_months" class="form-label">Warranty (months)</label>
+                                <input type="number" name="warranty_months" id="warranty_months" min="0" max="120" value="{{ old('warranty_months', $product->warranty_months ?? 12) }}" class="form-control">
+                            </div>
+                            <label class="form-check"><input type="checkbox" name="requires_serial" value="1" @checked(old('requires_serial', $product->requires_serial))> Serial tracking</label>
+                        </div>
+                        <p class="help">PDF documents (up to 5 MB) are auto-attached to quotes as pamphlets.</p>
+                    </div>
+                </section>
+
+                <section class="card">
                     <div class="card-header"><h2><x-admin.icon name="photo" /> Images</h2></div>
                     <div class="card-body space-y-5">
                         <div>

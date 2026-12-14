@@ -59,6 +59,27 @@
         'wrench' => 'fa-wrench',
         'wrench-screwdriver' => 'fa-screwdriver-wrench',
         'x-mark' => 'fa-xmark',
+        // CRM
+        'funnel' => 'fa-filter',
+        'user-group' => 'fa-user-group',
+        'document-check' => 'fa-file-circle-check',
+        'document-currency' => 'fa-file-invoice',
+        'cog' => 'fa-gear',
+        'clock' => 'fa-clock',
+        'phone' => 'fa-phone',
+        'map' => 'fa-map-location-dot',
+        'clipboard' => 'fa-clipboard-list',
+        'flag' => 'fa-flag',
+        'link' => 'fa-link',
+        'printer' => 'fa-print',
+        'handshake' => 'fa-handshake',
+        'shield' => 'fa-user-shield',
+        'envelope-open' => 'fa-envelope-open-text',
+        'arrows' => 'fa-arrow-right-arrow-left',
+        'calendar' => 'fa-calendar-day',
     ];
+    // Brand icons (WhatsApp) use the "fab" family; raw "fa-*" names pass straight through.
+    $brands = ['whatsapp' => 'fa-whatsapp'];
+    $class = isset($brands[$name]) ? 'fab '.$brands[$name] : 'fas '.($map[$name] ?? (str_starts_with($name, 'fa-') ? $name : 'fa-circle'));
 @endphp
-<i {{ $attributes->merge(['class' => 'fas '.($map[$name] ?? 'fa-circle')]) }} aria-hidden="true"></i>
+<i {{ $attributes->merge(['class' => $class]) }} aria-hidden="true"></i>
