@@ -15,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo(fn () => route('admin.login'));
         $middleware->redirectUsersTo(fn () => route('admin.dashboard'));
+        // Bad (non-UTF-8) text becomes a validation error, never a 500.
+        $middleware->web(append: [\App\Http\Middleware\RejectInvalidUtf8::class]);
+        $middleware->api(append: [\App\Http\Middleware\RejectInvalidUtf8::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -6,7 +6,6 @@ use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasOwnership;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class PurchaseOrder extends Model
 {
@@ -29,11 +28,6 @@ class PurchaseOrder extends Model
     public function quote(): BelongsTo
     {
         return $this->belongsTo(Quote::class);
-    }
-
-    public function salesOrder(): HasOne
-    {
-        return $this->hasOne(SalesOrder::class);
     }
 
     public function account(): BelongsTo

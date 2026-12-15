@@ -14,7 +14,7 @@
                 <span class="badge {{ $quote->statusColor() }}">{{ $quote->statusLabel() }}</span>
                 @if ($quote->is_active)<span class="badge badge-green">Active</span>@endif</h1>
             <p class="page-sub"><a class="link" href="{{ route('admin.crm.leads.show', $quote->lead) }}">{{ $quote->lead->reference }}</a>
-                · sent {{ $quote->sent_at ? India::ist($quote->sent_at) : '—' }} by {{ $quote->sender?->name ?? '—' }}
+                · @if ($quote->sent_at) sent {{ India::ist($quote->sent_at) }} by {{ $quote->sender?->name ?? '—' }} @else not sent yet @endif
                 · valid until {{ $quote->valid_until->format('d M Y') }}@if ($quote->isExpired()) <span class="badge badge-red">Expired</span>@endif</p>
         </div>
         <div class="page-actions">
@@ -30,7 +30,18 @@
     </div>
 
     @if ($quote->isPendingApproval())
-        @include('admin.crm.quotes.partials.approval-panel', ['quote' => $quote])
+        <div class="crm-alert amber">
+            <x-admin.icon name="lock-closed" />
+            <div class="grow"><strong>Pending Central Admin approval.</strong>
+                {{ collect([$quote->is_non_standard_terms ? 'non-standard T&Cs' : null, $quote->is_below_floor_price ? 'prices below floor' : null, $quote->has_zero_price ? 'a ₹0 line' : null])->filter()->implode(', ') }}</div>
+            @role('central_admin')
+                <form method="POST" action="{{ route('admin.crm.quotes.decide', $quote) }}" class="flex gap-2 items-center">@csrf
+                    <input type="text" name="approval_remarks" maxlength="1000" class="form-control" placeholder="Remarks (required to reject)">
+                    <button name="decision" value="approve" class="btn btn-primary btn-sm">Approve</button>
+                    <button name="decision" value="reject" class="btn btn-light btn-sm">Reject</button>
+                </form>
+            @endrole
+        </div>
     @elseif (in_array($quote->approval_status, ['approved', 'rejected'], true))
         <div class="crm-alert {{ $quote->approval_status === 'approved' ? 'green' : 'amber' }}">
             <x-admin.icon name="{{ $quote->approval_status === 'approved' ? 'check-circle' : 'x-circle' }}" />
@@ -107,34 +118,6 @@
                     <div class="muted">Ship to: {{ $s['buyer']['shipping_address'] ?? $quote->shipping_address }}, {{ $s['buyer']['shipping_state'] ?? $quote->shippingState?->name }}</div>
                 </div>
             </div>
-            @if ($quote->is_active && in_array($quote->status, ['sent', 'accepted'], true) && auth()->user()->can('erp.view'))
-                <div class="card">
-                    <div class="card-header"><h2><x-admin.icon name="document-text" /> Proforma invoices</h2></div>
-                    <div class="card-body small space-y-2">
-                        @forelse ($quote->proformas as $pi)
-                            <div class="flex justify-between items-center">
-                                <span><a class="link" target="_blank" href="{{ route('admin.erp.proforma.pdf', $pi) }}">{{ $pi->pi_number }}</a>
-                                    <span class="muted">· {{ $pi->issue_date->format('d M') }}</span></span>
-                                <span>{{ India::money($pi->amount_requested) }}
-                                    @can('payments.manage')<a class="link" href="{{ route('admin.erp.payments.create', ['proforma' => $pi->id]) }}">+ payment</a>@endcan</span>
-                            </div>
-                        @empty
-                            <p class="muted">Raise a PI to collect an advance before the PO arrives.</p>
-                        @endforelse
-                        @can('orders.manage')
-                            <form method="POST" action="{{ route('admin.erp.proforma.quote', $quote) }}" class="space-y-2 border-t pt-2">@csrf
-                                <div class="grid-2">
-                                    <div><label class="form-label">Advance %</label><input type="number" name="advance_percent" min="1" max="100" step="0.01" class="form-control" placeholder="Full value"></div>
-                                    <div><label class="form-label">Valid (days)</label><input type="number" name="valid_days" value="15" min="1" max="90" class="form-control" required></div>
-                                </div>
-                                <input type="text" name="notes" maxlength="1000" class="form-control" placeholder="Note on the PI (optional)">
-                                @error('proforma')<p class="text-red-600">{{ $message }}</p>@enderror
-                                <button class="btn btn-light btn-sm">Issue proforma invoice</button>
-                            </form>
-                        @endcan
-                    </div>
-                </div>
-            @endif
             <div class="card">
                 <div class="card-header"><h2><x-admin.icon name="list-bullet" /> Versions</h2></div>
                 <div class="card-body small space-y-1">

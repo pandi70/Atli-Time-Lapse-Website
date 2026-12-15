@@ -59,4 +59,55 @@
             </div>
         </form>
     </div>
+
+    {{-- Optional TOTP two-factor authentication (SRS §6); recommended for Central Admin. --}}
+    <div class="card max-w-5xl mt-6" id="two-factor">
+        <div class="card-header"><h2><x-admin.icon name="shield" /> Two-factor authentication</h2>
+            @if ($user->hasTwoFactor())<span class="badge badge-green">On</span>@else<span class="badge badge-gray">Off</span>@endif</div>
+        <div class="card-body space-y-4 small">
+            @if ($recoveryCodes)
+                <div class="crm-alert amber"><x-admin.icon name="key" />
+                    <div class="grow"><strong>Save these recovery codes now.</strong> Each works once if you lose your phone. They are not shown again.
+                        <pre class="mt-2" style="font-size:.9rem;line-height:1.6">{{ implode("\n", $recoveryCodes) }}</pre></div></div>
+            @endif
+
+            @if ($user->hasTwoFactor())
+                <p>Signing in asks for a 6-digit code from your authenticator app after your password. Turned on {{ $user->two_factor_confirmed_at->format('d M Y') }}.
+                    {{ count($user->two_factor_recovery_codes ?? []) }} recovery codes left.</p>
+                <div class="grid-2">
+                    <form method="POST" action="{{ route('admin.profile.two-factor.recovery') }}" class="space-y-2">@csrf
+                        <input type="password" name="current_password" class="form-control" required autocomplete="current-password" placeholder="Current password">
+                        <button class="btn btn-light">New recovery codes</button>
+                    </form>
+                    <form method="POST" action="{{ route('admin.profile.two-factor.disable') }}" class="space-y-2">@csrf @method('DELETE')
+                        <input type="password" name="current_password" class="form-control" required autocomplete="current-password" placeholder="Current password">
+                        <button class="btn btn-light text-red-600">Turn off two-factor</button>
+                    </form>
+                </div>
+                @error('current_password')<p class="text-red-600">{{ $message }}</p>@enderror
+            @elseif ($pendingSecret)
+                <ol class="list-decimal pl-5 space-y-1">
+                    <li>Open Google Authenticator, Microsoft Authenticator or a similar app and choose <em>Enter a setup key</em>.</li>
+                    <li>Account: <strong>{{ $user->email }}</strong>, key: <code style="font-size:1rem;letter-spacing:.08em">{{ trim(chunk_split($pendingSecret, 4, ' ')) }}</code>, type: time-based.
+                        On a phone you can <a class="link" href="{{ $otpUri }}">open the setup link</a> directly.</li>
+                    <li>Enter the 6-digit code the app shows.</li>
+                </ol>
+                <form method="POST" action="{{ route('admin.profile.two-factor.confirm') }}" class="flex gap-2 items-start max-w-md">@csrf
+                    <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required class="form-control" placeholder="123456">
+                    <button class="btn btn-primary">Confirm</button>
+                </form>
+                @error('code')<p class="text-red-600">{{ $message }}</p>@enderror
+                <form method="POST" action="{{ route('admin.profile.two-factor.disable') }}" class="flex gap-2 max-w-md">@csrf @method('DELETE')
+                    <input type="password" name="current_password" class="form-control" required autocomplete="current-password" placeholder="Current password to cancel">
+                    <button class="btn btn-light">Cancel setup</button>
+                </form>
+            @else
+                <p>Add a second step to sign-in: after your password, enter a 6-digit code from an authenticator app on your phone.
+                    @if ($user->isCentralAdmin())<strong>Recommended for Central Admin accounts.</strong>@endif</p>
+                <form method="POST" action="{{ route('admin.profile.two-factor.enable') }}">@csrf
+                    <button class="btn btn-primary"><x-admin.icon name="lock-closed" /> Set up two-factor</button>
+                </form>
+            @endif
+        </div>
+    </div>
 @endsection

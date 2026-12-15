@@ -47,7 +47,7 @@
                         <option value="{{ $key }}" @selected(old('role', $user->getRoleNames()->first() ?? 'central_admin') === $key)>{{ $label }}</option>
                     @endforeach
                 </select>
-                <p class="help mt-1">Phase 1 runs with a single Central Admin. Other roles are ready for Phase 2.</p>
+                <p class="help mt-1">Central Admin has full access; the other roles see only what SRS §2.2 allows (distributors: their own leads; Finance / Ops: won deals).</p>
             </div>
             <div>
                 <label for="distributor_id" class="form-label">Distributor (for distributor users)</label>
@@ -58,6 +58,8 @@
                     @endforeach
                 </select>
             </div>
+            <label class="form-check sm:col-span-2"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" @checked(old('is_active', $user->exists ? $user->is_active !== false : true))>
+                Active: can sign in. Untick to block access immediately (the user's records stay in place).</label>
         </div>
 
         <div class="flex items-center gap-2 pt-2">

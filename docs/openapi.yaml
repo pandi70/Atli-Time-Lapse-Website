@@ -1,0 +1,267 @@
+openapi: 3.0.3
+info:
+  title: ATLI India CRM API
+  version: "1.0"
+  description: |
+    Phase 1 integration API (SRS Appendix A). Base URL: `https://<your-domain>/api/v1`.
+
+    **Signing (lead ingest).** Every `POST /leads/ingest` call carries:
+    - `X-API-Key`: the value of `CRM_API_KEY`
+    - `X-Timestamp`: current Unix time in seconds (must be within 300 s of server time)
+    - `X-Signature`: lowercase hex `HMAC-SHA256(X-Timestamp + "." + raw_request_body, CRM_API_SECRET)`; a `sha256=` prefix is accepted
+
+    Example (PHP):
+    ```php
+    $body = json_encode($payload); $ts = (string) time();
+    $sig  = hash_hmac('sha256', $ts.'.'.$body, $secret);
+    ```
+
+    **Rate limits.**
+    - Ingest: 30/min per IP, plus 5/min per mobile and per email.
+    - Inbound email: 120/min.
+    - Reference endpoints: 60/min.
+servers:
+  - url: /api/v1
+paths:
+  /leads/ingest:
+    post:
+      summary: Create a lead from the website RFQ / quick-inquiry form (FR-1.1)
+      operationId: ingestLead
+      security:
+        - apiKey: []
+          timestamp: []
+          signature: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: false
+          description: Optional client key; the same key within 15 minutes returns the original lead.
+          schema: { type: string, maxLength: 64 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LeadIngest" }
+            example:
+              lead_source: website_rfq
+              contact: { full_name: Ravi Kumar, mobile: "+91 98765 43210", email: ravi@builder.in }
+              company: { name: Ravi Builders, gstin: 33AAAAA0000A1Z5 }
+              location: { country: IN, pincode: "600083", state_code: "33", city: Chennai }
+              items: [{ sku_code: ATL4500G, quantity: 2, needs_solar: true }]
+              project_notes: 18-month tower project
+              tracking: { page_url: "https://example.com/request-quote", utm_source: google }
+      responses:
+        "201":
+          description: Lead created; acknowledgement emails are queued.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: success }
+                  lead_ref: { type: string, example: RFQ-2627-0001 }
+                  sla_promised_hours: { type: integer, example: 4 }
+                  message: { type: string }
+        "200":
+          description: Duplicate suppressed (same contact + items recently, or same Idempotency-Key).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: duplicate_suppressed }
+                  lead_ref: { type: string }
+                  message: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422":
+          description: Validation failed (field errors keyed by dot path, e.g. `location.pincode`).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: validation_error }
+                  errors:
+                    type: object
+                    additionalProperties: { type: array, items: { type: string } }
+        "429": { description: Too many requests }
+        "503": { description: API key/secret not configured on the server }
+
+  /inbound-email:
+    post:
+      summary: Inbound-parse webhook for customer replies (FR-7.2)
+      description: |
+        For a mail relay or provider adapter (SES, Postmark, SendGrid…).
+        - Authenticate with `X-Inbound-Token` (or `?token=`), which must equal `CRM_INBOUND_TOKEN`.
+        - Replies are matched to their lead by the `[RFQ-…]` subject token, `In-Reply-To`/`References`, or sender address.
+        - Unmatched mail goes to the Unmatched Email queue.
+        - IMAP polling (`crm:fetch-mail`) is the alternative to this webhook.
+      operationId: inboundEmail
+      security:
+        - inboundToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InboundEmail" }
+      responses:
+        "201":
+          description: Stored
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: stored }
+                  lead_ref: { type: string, nullable: true, description: null when unmatched }
+                  matched_by: { type: string, nullable: true, example: subject_token }
+        "200": { description: "Duplicate (same Message-ID already stored); status: duplicate" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { description: Validation failed }
+
+  /reference/pincodes/{pincode}:
+    get:
+      summary: Look up an Indian pincode (Appendix A.3), used by the website forms
+      operationId: pincodeLookup
+      parameters:
+        - in: path
+          name: pincode
+          required: true
+          schema: { type: string, pattern: "^[0-9]{6}$" }
+      responses:
+        "200":
+          description: Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pincode: { type: string, example: "600083" }
+                  city: { type: string, nullable: true }
+                  district: { type: string, nullable: true }
+                  state_name: { type: string, nullable: true, example: Tamil Nadu }
+                  state_code: { type: string, nullable: true, example: "33" }
+                  state_id: { type: integer, nullable: true }
+                  possible_states:
+                    type: array
+                    description: Filled when only the postal zone is known and it spans several states.
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        name: { type: string }
+                        state_code: { type: string }
+                  source: { type: string, example: master }
+        "404": { description: "Not a valid Indian pincode; status: not_found" }
+
+  /products/active:
+    get:
+      summary: Active camera models that can be requested (Appendix A.3)
+      operationId: activeProducts
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        sku_code: { type: string, example: ATL4500G }
+                        name: { type: string }
+                        category: { type: string, nullable: true }
+
+components:
+  securitySchemes:
+    apiKey: { type: apiKey, in: header, name: X-API-Key }
+    timestamp: { type: apiKey, in: header, name: X-Timestamp }
+    signature: { type: apiKey, in: header, name: X-Signature }
+    inboundToken: { type: apiKey, in: header, name: X-Inbound-Token }
+  responses:
+    Unauthorized:
+      description: Missing/invalid key, token, timestamp or signature
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status: { type: string, example: unauthorized }
+              message: { type: string }
+  schemas:
+    LeadIngest:
+      type: object
+      required: [lead_source, contact, location]
+      properties:
+        lead_source:
+          type: string
+          enum: [website_rfq, website_quick_inquiry]
+          description: website_rfq requires company.name, location.pincode/city/state_code and at least one item.
+        contact:
+          type: object
+          required: [full_name, mobile, email]
+          properties:
+            full_name: { type: string, minLength: 2, maxLength: 120 }
+            mobile: { type: string, maxLength: 20, description: "Indian mobile; +91/0 prefixes and spaces are normalised" }
+            email: { type: string, format: email, maxLength: 150 }
+            designation: { type: string, maxLength: 100, nullable: true }
+        company:
+          type: object
+          properties:
+            name: { type: string, minLength: 2, maxLength: 150 }
+            gstin: { type: string, maxLength: 20, nullable: true, description: "Its first two digits must match the state" }
+        location:
+          type: object
+          required: [country]
+          properties:
+            country: { type: string, enum: [IN] }
+            pincode: { type: string, pattern: "^[1-9][0-9]{5}$" }
+            state_code: { type: string, minLength: 2, maxLength: 2, description: "GST state code; must agree with the pincode" }
+            city: { type: string, maxLength: 120 }
+        items:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required: [sku_code, quantity]
+            properties:
+              sku_code: { type: string, maxLength: 40, description: "Must be an active product (see /products/active)" }
+              quantity: { type: integer, minimum: 1, maximum: 10000 }
+              needs_solar: { type: boolean }
+        project_notes: { type: string, maxLength: 2000 }
+        tracking:
+          type: object
+          properties:
+            page_url: { type: string, maxLength: 500 }
+            utm_source: { type: string, maxLength: 100 }
+            utm_medium: { type: string, maxLength: 100 }
+            utm_campaign: { type: string, maxLength: 150 }
+            submitted_at_iso: { type: string, maxLength: 40 }
+    InboundEmail:
+      type: object
+      required: [from_email]
+      properties:
+        message_id: { type: string, maxLength: 250 }
+        in_reply_to: { type: string, maxLength: 250 }
+        references: { oneOf: [{ type: string }, { type: array, items: { type: string } }] }
+        from_email: { type: string, maxLength: 150 }
+        from_name: { type: string, maxLength: 150 }
+        to: { type: array, items: { type: string } }
+        cc: { type: array, items: { type: string } }
+        subject: { type: string, maxLength: 1000 }
+        text: { type: string }
+        html: { type: string }
+        headers: { type: object, additionalProperties: true }
+        attachments:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required: [name, content_base64]
+            properties:
+              name: { type: string, maxLength: 200 }
+              mime: { type: string, maxLength: 100 }
+              content_base64: { type: string }

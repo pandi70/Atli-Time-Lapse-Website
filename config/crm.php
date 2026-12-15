@@ -44,4 +44,18 @@ return [
 
     // Files: PO uploads, quote PDFs, pamphlets live on this private disk and are served through signed URLs.
     'disk' => env('CRM_DISK', 'local'),
+
+    // Authentication & hardening (SRS §6). Signed out after this many idle minutes (0 = off).
+    'security' => [
+        'idle_minutes' => (int) env('CRM_IDLE_TIMEOUT_MINUTES', 30),
+    ],
+
+    // Automated daily encrypted database backups (php artisan crm:backup; SRS §6).
+    'backup' => [
+        'disk' => env('CRM_BACKUP_DISK', 'local'),
+        'path' => env('CRM_BACKUP_PATH', 'backups'),
+        'keep_days' => (int) env('CRM_BACKUP_KEEP_DAYS', 14),
+        // Leave empty to encrypt with APP_KEY. Store this key outside the server: without it a backup cannot be restored.
+        'key' => env('CRM_BACKUP_KEY'),
+    ],
 ];

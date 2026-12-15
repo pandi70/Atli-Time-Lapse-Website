@@ -24,7 +24,7 @@ class Account extends Model
 
     protected $fillable = [
         'name', 'gstin', 'billing_address', 'shipping_address', 'state_id', 'city', 'pincode', 'industry',
-        'status', 'possible_duplicate', 'merged_into_id', 'credit_limit', 'payment_terms', 'payment_terms_days', 'shipping_state_id',
+        'status', 'possible_duplicate', 'merged_into_id', 'credit_limit', 'payment_terms',
     ];
 
     protected $casts = ['possible_duplicate' => 'boolean', 'credit_limit' => 'decimal:2'];
@@ -60,32 +60,6 @@ class Account extends Model
     public function purchaseOrders(): HasMany
     {
         return $this->hasMany(PurchaseOrder::class);
-    }
-
-    public function invoices(): HasMany
-    {
-        return $this->hasMany(Invoice::class);
-    }
-
-    public function payments(): HasMany
-    {
-        return $this->hasMany(Payment::class);
-    }
-
-    public function shippingState(): BelongsTo
-    {
-        return $this->belongsTo(State::class, 'shipping_state_id');
-    }
-
-    public function creditTermsDays(): int
-    {
-        return (int) ($this->payment_terms_days ?? config('erp.default_payment_terms_days'));
-    }
-
-    /** Finalised invoice balances still to collect (used for the credit-limit check). */
-    public function outstanding(): float
-    {
-        return round((float) $this->invoices()->where('status', 'finalized')->sum('balance_due'), 2);
     }
 
     public function mergedInto(): BelongsTo

@@ -81,20 +81,6 @@ class AppServiceProvider extends ServiceProvider
                     ?? tap(AdminInbox::notificationCounts(auth()->user()?->notifications_cleared_at),
                         fn ($counts) => request()->attributes->set('admin.notifCounts', $counts)),
                 'inboxSources' => AdminInbox::sources(),
-                'crmApprovals' => once(function () {
-                    try {
-                        return \App\Models\Quote::where('approval_status', 'pending_approval')->where('status', 'draft')->count();
-                    } catch (\Throwable) {
-                        return 0;
-                    }
-                }),
-                'crmWhatsappUnmatched' => once(function () {
-                    try {
-                        return auth()->user()?->can('emails.unmatched') ? \App\Models\WhatsappMessage::unmatched()->count() : 0;
-                    } catch (\Throwable) {
-                        return 0;
-                    }
-                }),
                 'crmUnmatched' => once(function () {
                     try {
                         return LeadEmail::unmatched()->count();

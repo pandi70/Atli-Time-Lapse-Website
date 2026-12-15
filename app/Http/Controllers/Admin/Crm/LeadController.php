@@ -13,7 +13,6 @@ use App\Models\Product;
 use App\Models\State;
 use App\Models\User;
 use App\Services\Crm\LeadIntake;
-use App\Services\Crm\LeadReassignment;
 use App\Services\Crm\LeadStageService;
 use App\Services\Crm\QuoteAttachments;
 use App\Support\Crm\Geo;
@@ -75,8 +74,6 @@ class LeadController extends Controller
             'products' => Product::where('is_active', true)->orderBy('sort_order')->get(['id', 'name', 'sku']),
             'pipelineValue' => $sorted->sum(fn ($lead) => (float) $lead->estimated_value),
             'breached' => $sorted->filter(fn ($lead) => $lead->sla()->isBreached())->count(),
-            'assignees' => $request->user()->can('leads.reassign') ? User::where('is_active', true)->orderBy('name')->get(['id', 'name']) : collect(),
-            'assignDistributors' => $request->user()->can('leads.reassign') ? Distributor::where('status', 'active')->orderBy('company_name')->get(['id', 'company_name']) : collect(),
         ]);
     }
 
@@ -126,7 +123,7 @@ class LeadController extends Controller
             : null;
 
         return view('admin.crm.leads.create', [
-            'states' => State::options(),
+            'states' => $this->stateOptions($request->user()),
             'products' => Product::where('is_active', true)->orderBy('sort_order')->get(),
             'fromEmail' => $fromEmail,
         ]);
@@ -137,6 +134,7 @@ class LeadController extends Controller
     {
         $allowOverride = $request->boolean('state_override') && $request->user()->hasRole(Rbac::CENTRAL_ADMIN);
         $data = LeadRules::validate($request->all(), 'manual', $allowOverride);
+        $this->ensureTerritory($request->user(), $data['location']['state_id'] ?? null, 'location.state_id');
         $data['assigned_user_id'] = $request->user()->hasRole(Rbac::CENTRAL_ADMIN) ? null : $request->user()->id;
 
         ['lead' => $lead, 'duplicate' => $duplicate] = $intake->ingest($data, sendEmails: $request->boolean('send_acknowledgement', true));
@@ -160,7 +158,7 @@ class LeadController extends Controller
         $this->authorizeRecord($lead);
         $lead->load([
             'state', 'items.product', 'account.contacts', 'contact', 'distributor', 'assignedUser', 'creator',
-            'quotes.items', 'quotes.sender', 'purchaseOrders.quote', 'purchaseOrders.salesOrder', 'activities.user',
+            'quotes.items', 'quotes.sender', 'purchaseOrders.quote', 'activities.user',
             'emails' => fn ($q) => $q->whereNotIn('kind', ['internal_alert', 'distributor_alert']),
         ]);
         $user = auth()->user();
@@ -175,15 +173,12 @@ class LeadController extends Controller
             )),
             'draft' => $lead->quotes->firstWhere('status', 'draft'),
             'activeQuote' => $lead->quotes->firstWhere('is_active', true),
-            'users' => User::where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            // Distributors reassign only within their own team (SRS §2.2).
+            'users' => User::where('is_active', true)
+                ->when(! $user->hasRole(Rbac::CENTRAL_ADMIN), fn ($q) => $q->where('distributor_id', $user->distributor_id ?? 0))
+                ->orderBy('name')->get(['id', 'name']),
             'distributors' => Distributor::where('status', 'active')->orderBy('company_name')->get(['id', 'company_name']),
             'deliveryFailures' => $lead->emails()->whereIn('status', ['failed', 'bounced'])->latest('id')->get(),
-            'whatsapp' => [
-                'enabled' => app(\App\Services\Crm\WhatsAppService::class)->enabled() || $lead->whatsappMessages()->exists(),
-                'windowOpen' => app(\App\Services\Crm\WhatsAppService::class)->windowOpen($lead),
-                'number' => \App\Services\Crm\WhatsAppService::waId($lead->mobile),
-                'messages' => $lead->whatsappMessages()->latest('id')->limit(50)->get()->reverse(),
-            ],
             'missingPamphlets' => $lead->items->filter(fn ($item) => $item->product && $item->product->pamphlets()->doesntExist())->pluck('sku_code')->all(),
         ]);
     }
@@ -194,7 +189,7 @@ class LeadController extends Controller
 
         return view('admin.crm.leads.edit', [
             'lead' => $lead->load('items'),
-            'states' => State::options(),
+            'states' => $this->stateOptions(auth()->user()),
             'products' => Product::where('is_active', true)->orderBy('sort_order')->get(),
         ]);
     }
@@ -224,6 +219,7 @@ class LeadController extends Controller
             'items.*.needs_solar' => ['nullable', 'boolean'],
             'lock_version' => ['required', 'integer'],
         ], ['pincode.regex' => 'Enter a valid 6-digit Indian pincode.']);
+        $this->ensureTerritory($request->user(), (int) $data['state_id'], 'state_id');
 
         $mobile = India::normalizeMobile($data['mobile']);
         $state = State::find($data['state_id']);
@@ -297,37 +293,40 @@ class LeadController extends Controller
         return back()->with('status', 'Stage changed to '.Pipeline::label($data['stage']).'.');
     }
 
-    /** FR-2P-1.4 manual reassignment (owner / distributor) with a logged reason. */
-    public function assign(Request $request, Lead $lead, LeadReassignment $reassign): RedirectResponse
+    /** Manual reassignment (owner / distributor) with a logged reason. Bulk moves and owner alerts are Phase 2. */
+    public function assign(Request $request, Lead $lead): RedirectResponse
     {
         $this->authorizeRecord($lead);
-        $data = $this->assignmentData($request);
-        $reassign->reassign(collect([$lead]), $data['assigned_user_id'] ?? null, $data['distributor_id'] ?? null, $data['reason'], $request->user());
-
-        return back()->with('status', 'Lead reassigned. Previous and new owners were notified.');
-    }
-
-    /** FR-2P-1.4: bulk reassignment from the leads list. */
-    public function bulkAssign(Request $request, LeadReassignment $reassign): RedirectResponse
-    {
-        $data = $this->assignmentData($request) + $request->validate([
-            'lead_ids' => ['required', 'array', 'min:1', 'max:200'],
-            'lead_ids.*' => ['integer'],
-        ], ['lead_ids.required' => 'Tick the leads to reassign.']);
-
-        $leads = Lead::visibleTo($request->user())->whereIn('id', $data['lead_ids'])->with('assignedUser', 'distributor')->get();
-        $count = $reassign->reassign($leads, $data['assigned_user_id'] ?? null, $data['distributor_id'] ?? null, $data['reason'], $request->user());
-
-        return back()->with('status', $count.' lead(s) reassigned. Previous and new owners were notified.');
-    }
-
-    private function assignmentData(Request $request): array
-    {
-        return $request->validate([
+        $data = $request->validate([
             'assigned_user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('is_active', true)],
             'distributor_id' => ['nullable', 'integer', Rule::exists('distributors', 'id')->where('status', 'active')],
             'reason' => ['required', 'string', 'min:3', 'max:500'],
         ], ['distributor_id.exists' => 'Choose an active distributor.', 'assigned_user_id.exists' => 'Choose an active user.']);
+
+        // SRS §2.2: Central Admin reassigns any → any; a distributor only among its own users, territory unchanged.
+        $user = $request->user();
+        if (! $user->hasRole(Rbac::CENTRAL_ADMIN)) {
+            abort_unless($user->hasRole(Rbac::DISTRIBUTOR) && $user->distributor_id && $lead->distributor_id === $user->distributor_id, 403);
+            $data['distributor_id'] = $user->distributor_id;
+            if (! empty($data['assigned_user_id']) && ! User::whereKey($data['assigned_user_id'])->where('distributor_id', $user->distributor_id)->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['assigned_user_id' => 'Choose a user from your own distributor team.']);
+            }
+        }
+
+        $old = $lead->only(['assigned_user_id', 'distributor_id']);
+        $lead->forceFill([
+            'assigned_user_id' => $data['assigned_user_id'] ?? null,
+            'distributor_id' => $data['distributor_id'] ?? null,
+        ])->save();
+        $lead->quotes()->whereIn('status', ['draft', 'sent'])->update($lead->only(['assigned_user_id', 'distributor_id']));
+
+        AuditLog::record('lead.reassigned', $lead, $old, $lead->only(['assigned_user_id', 'distributor_id']), $data['reason']);
+        LeadActivity::create([
+            'lead_id' => $lead->id, 'user_id' => $request->user()->id, 'type' => 'system',
+            'outcome' => 'Lead reassigned', 'body' => $data['reason'],
+        ]);
+
+        return back()->with('status', 'Lead reassigned.');
     }
 
     public function followUp(Request $request, Lead $lead): RedirectResponse
@@ -397,5 +396,30 @@ class LeadController extends Controller
         }
 
         return back()->with('status', 'Activity logged.');
+    }
+
+    /** State ids a distributor may create/move leads into (SRS §2.2 "Assigned States Only"); null = all. */
+    private function allowedStateIds(?User $user): ?array
+    {
+        if (! $user || $user->hasRole(Rbac::CENTRAL_ADMIN) || ! $user->hasRole(Rbac::DISTRIBUTOR)) {
+            return null;
+        }
+
+        return $user->distributor?->states()->pluck('states.id')->map(fn ($id) => (int) $id)->all() ?? [];
+    }
+
+    private function stateOptions(?User $user)
+    {
+        $allowed = $this->allowedStateIds($user);
+
+        return $allowed === null ? State::options() : State::options()->whereIn('id', $allowed)->values();
+    }
+
+    private function ensureTerritory(?User $user, ?int $stateId, string $field): void
+    {
+        $allowed = $this->allowedStateIds($user);
+        if ($allowed !== null && ! in_array((int) $stateId, $allowed, true)) {
+            throw ValidationException::withMessages([$field => 'You can only create or move leads into your assigned states.']);
+        }
     }
 }

@@ -25,11 +25,6 @@
                             <td class="num">{{ India::money($po->po_value) }}</td>
                             <td class="num {{ abs((float) $po->variance) > 5 ? 'text-red-600' : '' }}" title="{{ $po->variance_note }}">{{ India::money($po->variance) }}</td>
                             <td style="text-align:right" class="nowrap"><a class="btn btn-light btn-sm" target="_blank" href="{{ route('admin.crm.purchase-orders.file', $po) }}"><x-admin.icon name="eye" /></a>
-                                @if ($po->salesOrder)
-                                    @can('erp.view')<a class="btn btn-light btn-sm" href="{{ route('admin.erp.sales-orders.show', $po->salesOrder) }}">{{ $po->salesOrder->so_number }}</a>@endcan
-                                @else
-                                    @can('orders.manage')<form method="POST" action="{{ route('admin.erp.sales-orders.store', $po) }}" class="inline">@csrf<button class="btn btn-primary btn-sm">Sales order</button></form>@endcan
-                                @endif
                             </td>
                         </tr>
                     @empty

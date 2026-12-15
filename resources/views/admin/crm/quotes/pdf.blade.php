@@ -38,11 +38,7 @@
         <tr>
             <td style="width:60%">
                 @if ($logo)<img src="{{ $logo }}" style="height:38px;margin-bottom:4px">@endif
-                @if (! empty($s['seller']['co_brand']['logo_path']) && is_file(storage_path('app/public/'.$s['seller']['co_brand']['logo_path'])))
-                    <img src="{{ storage_path('app/public/'.$s['seller']['co_brand']['logo_path']) }}" style="height:30px;margin:0 0 4px 10px" alt="">
-                    <span class="muted" style="font-size:7.5px">in association with {{ $s['seller']['co_brand']['name'] }}</span>
-                @endif
-                @if ($logo || ! empty($s['seller']['co_brand']))<br>@endif
+                @if ($logo)<br>@endif
                 <strong style="font-size:12px">{{ $s['seller']['name'] }}</strong><br>
                 <span class="muted">{{ $s['seller']['address'] }}</span><br>
                 @if ($s['seller']['gstin'])GSTIN: <strong>{{ $s['seller']['gstin'] }}</strong> · @endif State: {{ $s['seller']['state'] }} ({{ $s['seller']['state_code'] }})

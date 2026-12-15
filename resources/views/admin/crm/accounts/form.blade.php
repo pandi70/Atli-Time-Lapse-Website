@@ -43,11 +43,6 @@
                 <input type="number" name="credit_limit" class="form-control" min="0" step="0.01" value="{{ old('credit_limit', $account->credit_limit) }}"></div>
             <div class="sm:col-span-1"><label class="form-label">Payment terms</label>
                 <input type="text" name="payment_terms" class="form-control" maxlength="120" placeholder="e.g. 50% advance, balance on delivery" value="{{ old('payment_terms', $account->payment_terms) }}"></div>
-            <div class="sm:col-span-1"><label class="form-label">Credit days</label>
-                <input type="number" name="payment_terms_days" class="form-control" min="0" max="365" placeholder="{{ config('erp.default_payment_terms_days') }}" value="{{ old('payment_terms_days', $account->payment_terms_days) }}">
-                <p class="help">Sets invoice due dates</p></div>
-            <div class="sm:col-span-2"><label class="form-label">Shipping state (if different)</label>
-                <select name="shipping_state_id" class="form-control"><option value="">Same as billing</option>@foreach (\App\Models\State::options() as $st)<option value="{{ $st->id }}" @selected((int) old('shipping_state_id', $account->shipping_state_id) === $st->id)>{{ $st->name }}</option>@endforeach</select></div>
             @if ($account->exists && $account->possible_duplicate)
                 <label class="form-check sm:col-span-6"><input type="hidden" name="possible_duplicate" value="1"><input type="checkbox" name="possible_duplicate" value="0"> Reviewed: this is not a duplicate (clear the flag)</label>
             @endif

@@ -70,8 +70,8 @@ class LeadStageService
                 if (! isset(Pipeline::LOSS_REASONS[$reason])) {
                     throw ValidationException::withMessages(['loss_reason' => 'Choose a loss reason.']);
                 }
-                if ($reason === 'other' && blank($input['loss_remarks'] ?? null)) {
-                    throw ValidationException::withMessages(['loss_remarks' => 'Add remarks when the loss reason is "Other".']);
+                if (mb_strlen(trim((string) ($input['loss_remarks'] ?? ''))) < 3) {
+                    throw ValidationException::withMessages(['loss_remarks' => 'Add remarks explaining why the lead was lost.']);
                 }
                 $updates += ['loss_reason' => $reason, 'loss_remarks' => $input['loss_remarks'] ?? null, 'closed_at' => now()];
                 $notes[] = 'Loss reason: '.Pipeline::LOSS_REASONS[$reason].(filled($input['loss_remarks'] ?? null) ? ' — '.$input['loss_remarks'] : '');

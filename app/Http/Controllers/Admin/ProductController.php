@@ -284,7 +284,7 @@ class ProductController extends Controller
 
             // Quote pamphlets must be PDFs of at most 5 MB (FR-4.3).
             $isPdf = str_ends_with(strtolower((string) $filePath), '.pdf')
-                && (! $file || $file->getSize() <= 5 * 1024 * 1024);
+                && (! $file || ($file->getSize() <= 5 * 1024 * 1024 && $file->getMimeType() === 'application/pdf'));
             $attributes = [
                 'label' => $label, 'file_path' => $filePath, 'sort_order' => $index,
                 'is_pamphlet' => $isPdf && (bool) ($row['is_pamphlet'] ?? true),

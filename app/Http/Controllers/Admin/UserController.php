@@ -66,12 +66,18 @@ class UserController extends Controller
         if ($user->is($request->user()) && $role !== Rbac::CENTRAL_ADMIN && $user->isCentralAdmin()) {
             return back()->withInput()->with('error', "You can't remove your own Central Admin role.");
         }
+        if ($user->is($request->user()) && ! $data['is_active']) {
+            return back()->withInput()->with('error', "You can't deactivate your own account.");
+        }
 
         $oldRole = $user->getRoleNames()->first();
         $user->update($data);
         $user->syncRoles([$role]);
         if ($oldRole !== $role) {
             AuditLog::record('user.role_changed', $user, ['role' => $oldRole], ['role' => $role]);
+        }
+        if ($user->wasChanged('is_active')) {
+            AuditLog::record($user->is_active ? 'user.activated' : 'user.deactivated', $user);
         }
 
         return redirect()->route('admin.users.index')->with('status', 'Admin user updated.');

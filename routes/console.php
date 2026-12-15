@@ -15,8 +15,5 @@ Schedule::command('queue:work --stop-when-empty --tries=3 --max-time=55')->every
 Schedule::command('crm:fetch-mail')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('crm:sla-digest')->dailyAt('09:00')->timezone('Asia/Kolkata');
 
-// ERP (SRS Phase 2): flip invoices to Overdue on their due date and mail the aging digest.
-Schedule::command('erp:receivables-digest')->dailyAt('09:15')->timezone('Asia/Kolkata');
-
-// Optional WhatsApp Business API module (SRS §5.7): PO and payment reminders; no-op unless WHATSAPP_ENABLED.
-Schedule::command('crm:whatsapp-reminders')->dailyAt('10:00')->timezone('Asia/Kolkata');
+// Automated daily encrypted database backup (SRS §6), kept for CRM_BACKUP_KEEP_DAYS days.
+Schedule::command('crm:backup')->dailyAt('02:30')->timezone('Asia/Kolkata')->withoutOverlapping();

@@ -146,7 +146,7 @@
             </div>
             <div class="card-body space-y-3">
                 <textarea name="terms" id="terms" rows="10" class="form-control mail-body" required maxlength="20000">{{ old('terms', $quote->terms) }}</textarea>
-                <textarea id="standardTerms" hidden>{{ $settings->standard_terms }}</textarea>
+                <textarea id="standardTerms" hidden>{{ $crmSettings->standard_terms }}</textarea>
                 @if ($quote->is_non_standard_terms && $quote->terms_diff)
                     <details>
                         <summary class="link small">Show changes vs standard T&Cs (saved version)</summary>

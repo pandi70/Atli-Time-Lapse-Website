@@ -24,7 +24,7 @@ class PurchaseOrderController extends Controller
 
         return view('admin.crm.purchase-orders.index', [
             'orders' => PurchaseOrder::visibleTo($request->user())
-                ->with('lead', 'quote', 'account', 'salesOrder')
+                ->with('lead', 'quote', 'account')
                 ->when($search, fn ($q) => $q->where(fn ($q) => $q->where('po_number', 'like', "%{$search}%")
                     ->orWhereHas('lead', fn ($q) => $q->where('reference', 'like', "%{$search}%")->orWhere('company_name', 'like', "%{$search}%"))))
                 ->latest('po_date')->latest('id')

@@ -78,36 +78,17 @@
             </span>
         </form>
 
-        @can('leads.reassign')
-            {{-- FR-2P-1.4 bulk reassignment: tick rows, choose the new owner, give a reason. --}}
-            <form method="POST" action="{{ route('admin.crm.leads.bulk-assign') }}" id="bulk-assign" class="toolbar bulk-bar">
-                @csrf
-                <strong class="small"><x-admin.icon name="arrows" /> Reassign ticked leads</strong>
-                <select name="distributor_id" class="form-control" aria-label="Distributor">
-                    <option value="">Central (no distributor)</option>
-                    @foreach ($assignDistributors as $d)<option value="{{ $d->id }}">{{ $d->company_name }}</option>@endforeach
-                </select>
-                <select name="assigned_user_id" class="form-control" aria-label="Owner">
-                    <option value="">Central Admin queue</option>
-                    @foreach ($assignees as $u)<option value="{{ $u->id }}">{{ $u->name }}</option>@endforeach
-                </select>
-                <input type="text" name="reason" class="form-control" required minlength="3" maxlength="500" placeholder="Reason (required)">
-                <button class="btn btn-primary btn-sm">Reassign</button>
-                @error('lead_ids')<span class="text-red-600 small">{{ $message }}</span>@enderror
-                @error('reason')<span class="text-red-600 small">{{ $message }}</span>@enderror
-            </form>
-        @endcan
 
         <div class="table-wrap">
             <table>
                 <thead>
-                    <tr>@can('leads.reassign')<th style="width:28px"><input type="checkbox" aria-label="Select all" onclick="document.querySelectorAll('.lead-pick').forEach(c => c.checked = this.checked)"></th>@endcan<th>Lead</th><th>Customer</th><th>Location</th><th>Models</th><th>Stage</th><th>Priority</th><th>SLA</th><th>Follow-up</th><th class="num">Value</th></tr>
+                    <tr><th>Lead</th><th>Customer</th><th>Location</th><th>Models</th><th>Stage</th><th>Priority</th><th>SLA</th><th>Follow-up</th><th class="num">Value</th></tr>
                 </thead>
                 <tbody>
                     @forelse ($leads as $lead)
                         @php $sla = $lead->sla(); @endphp
                         <tr class="{{ $sla->isBreached() ? 'row-breached' : ($sla->isWarning() ? 'row-warning' : '') }}">
-                            @can('leads.reassign')<td><input type="checkbox" class="lead-pick" name="lead_ids[]" value="{{ $lead->id }}" form="bulk-assign" aria-label="Select {{ $lead->reference }}"></td>@endcan
+                            
                             <td class="nowrap">
                                 <a class="link" href="{{ route('admin.crm.leads.show', $lead) }}"><strong>{{ $lead->reference }}</strong></a>
                                 <div class="muted small">{{ $lead->sourceLabel() }} · {{ India::ist($lead->created_at, 'd M') }}</div>
@@ -139,7 +120,7 @@
                             <td class="num">{{ India::money($lead->estimated_value) }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="10"><div class="empty"><x-admin.icon name="clipboard" />No leads match these filters.</div></td></tr>
+                        <tr><td colspan="9"><div class="empty"><x-admin.icon name="clipboard" />No leads match these filters.</div></td></tr>
                     @endforelse
                 </tbody>
             </table>

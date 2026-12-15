@@ -17,16 +17,17 @@ use App\Http\Controllers\Admin\ServiceRequestController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WarrantyRegistrationController;
 use App\Http\Controllers\Admin\Crm;
-use App\Http\Controllers\Admin\Erp;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::middleware('guest')->group(function () {
         Route::get('login', [AuthController::class, 'showLogin'])->name('login');
         Route::post('login', [AuthController::class, 'login'])->name('login.store')->middleware('throttle:5,1');
+        Route::get('two-factor-challenge', [AuthController::class, 'showChallenge'])->name('two-factor.challenge');
+        Route::post('two-factor-challenge', [AuthController::class, 'challenge'])->name('two-factor.verify')->middleware('throttle:5,1');
     });
 
-    Route::middleware('auth')->group(function () {
+    Route::middleware(['auth', \App\Http\Middleware\EnforceSessionSecurity::class])->group(function () {
         Route::post('logout', [AuthController::class, 'logout'])->name('logout');
 
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
@@ -34,6 +35,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('profile', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
         Route::put('profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+        Route::post('profile/two-factor', [ProfileController::class, 'enableTwoFactor'])->name('profile.two-factor.enable');
+        Route::post('profile/two-factor/confirm', [ProfileController::class, 'confirmTwoFactor'])->name('profile.two-factor.confirm')->middleware('throttle:10,1');
+        Route::post('profile/two-factor/recovery-codes', [ProfileController::class, 'regenerateRecoveryCodes'])->name('profile.two-factor.recovery');
+        Route::delete('profile/two-factor', [ProfileController::class, 'disableTwoFactor'])->name('profile.two-factor.disable');
 
         // ---------------------------------------------------------------- CRM (SRS Phase 1)
         Route::prefix('crm')->name('crm.')->group(function () {
@@ -41,7 +46,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
             Route::middleware('can:leads.view')->group(function () {
                 Route::get('leads', [Crm\LeadController::class, 'index'])->name('leads.index');
-                Route::post('leads/bulk-assign', [Crm\LeadController::class, 'bulkAssign'])->name('leads.bulk-assign')->middleware('can:leads.reassign');
                 Route::get('leads/create', [Crm\LeadController::class, 'create'])->name('leads.create')->middleware('can:leads.create');
                 Route::post('leads', [Crm\LeadController::class, 'store'])->name('leads.store')->middleware('can:leads.create');
                 Route::get('leads/{lead}', [Crm\LeadController::class, 'show'])->name('leads.show');
@@ -54,8 +58,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 Route::post('leads/{lead}/dismiss-alert', [Crm\LeadController::class, 'dismissAlert'])->name('leads.dismiss-alert')->middleware('can:leads.update');
                 Route::post('leads/{lead}/activities', [Crm\LeadController::class, 'logActivity'])->name('leads.activities.store')->middleware('can:leads.update');
                 Route::post('leads/{lead}/emails', [Crm\LeadEmailController::class, 'store'])->name('leads.emails.store')->middleware('can:leads.update');
-                Route::get('whatsapp', [Crm\WhatsAppController::class, 'index'])->name('whatsapp.index');
-                Route::post('leads/{lead}/whatsapp', [Crm\WhatsAppController::class, 'send'])->name('leads.whatsapp.send')->middleware('can:whatsapp.send');
                 Route::get('emails/{email}', [Crm\LeadEmailController::class, 'show'])->name('emails.show');
                 Route::get('emails/{email}/attachments/{index}', [Crm\LeadEmailController::class, 'attachment'])->name('emails.attachment');
 
@@ -72,7 +74,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 Route::post('quotes/{quote}/revise', [Crm\QuoteController::class, 'revise'])->name('quotes.revise')->middleware('can:quotes.edit');
                 Route::post('quotes/{quote}/submit-approval', [Crm\QuoteController::class, 'submitApproval'])->name('quotes.submit-approval')->middleware('can:quotes.edit');
                 Route::post('quotes/{quote}/decide', [Crm\QuoteController::class, 'decide'])->name('quotes.decide')->middleware('can:quotes.approve');
-                Route::get('approvals', [Crm\QuoteController::class, 'approvals'])->name('approvals.index')->middleware('can:quotes.approve');
                 Route::delete('quotes/{quote}', [Crm\QuoteController::class, 'destroy'])->name('quotes.destroy')->middleware('can:quotes.edit');
 
                 // Purchase orders
@@ -88,8 +89,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 Route::post('unmatched-emails/{email}/link', [Crm\LeadEmailController::class, 'link'])->name('emails.link');
                 Route::post('unmatched-emails/{email}/new-lead', [Crm\LeadEmailController::class, 'spawnLead'])->name('emails.spawn');
                 Route::post('unmatched-emails/{email}/dismiss', [Crm\LeadEmailController::class, 'dismiss'])->name('emails.dismiss');
-                Route::post('whatsapp/{message}/link', [Crm\WhatsAppController::class, 'link'])->name('whatsapp.link');
-                Route::post('whatsapp/{message}/dismiss', [Crm\WhatsAppController::class, 'dismiss'])->name('whatsapp.dismiss');
             });
 
             // Customer master (FR-3)
@@ -119,82 +118,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 Route::resource('distributors', Crm\DistributorController::class)->except('show');
             });
             Route::get('audit-log', [Crm\AuditLogController::class, 'index'])->name('audit.index')->middleware('can:audit.view');
-        });
-
-        // ---------------------------------------------------------------- ERP (SRS Phase 2, §5.3–5.6)
-        Route::prefix('erp')->name('erp.')->group(function () {
-            Route::middleware('can:erp.view')->group(function () {
-                // Sales orders & proforma invoices (FR-2P-3.1 / 3.2)
-                Route::get('sales-orders', [Erp\SalesOrderController::class, 'index'])->name('sales-orders.index');
-                Route::get('sales-orders/{salesOrder}', [Erp\SalesOrderController::class, 'show'])->name('sales-orders.show');
-                Route::get('proforma/{proforma}/pdf', [Erp\SalesOrderController::class, 'proformaPdf'])->name('proforma.pdf');
-
-                // Dispatch (FR-2P-5.2)
-                Route::get('dispatches', [Erp\DispatchController::class, 'index'])->name('dispatches.index');
-                Route::get('dispatches/{dispatch}/pdf', [Erp\DispatchController::class, 'pdf'])->name('dispatches.pdf');
-
-                // Tax invoices, credit/debit notes (FR-2P-3.3)
-                Route::get('invoices', [Erp\InvoiceController::class, 'index'])->name('invoices.index');
-                Route::get('invoices/{invoice}', [Erp\InvoiceController::class, 'show'])->name('invoices.show');
-                Route::get('invoices/{invoice}/pdf', [Erp\InvoiceController::class, 'pdf'])->name('invoices.pdf');
-                Route::get('notes', [Erp\CreditNoteController::class, 'index'])->name('notes.index');
-                Route::get('notes/{note}', [Erp\CreditNoteController::class, 'show'])->name('notes.show');
-                Route::get('notes/{note}/pdf', [Erp\CreditNoteController::class, 'pdf'])->name('notes.pdf');
-
-                // Payments & receivables (FR-2P-4)
-                Route::get('payments', [Erp\PaymentController::class, 'index'])->name('payments.index');
-                Route::get('payments/{payment}/receipt', [Erp\PaymentController::class, 'receipt'])->name('payments.receipt');
-                Route::get('payments/{payment}/attachment', [Erp\PaymentController::class, 'attachment'])->name('payments.attachment');
-                Route::get('receivables', [Erp\ReceivablesController::class, 'index'])->name('receivables.index');
-            });
-
-            Route::middleware('can:orders.manage')->group(function () {
-                Route::post('purchase-orders/{purchaseOrder}/sales-order', [Erp\SalesOrderController::class, 'store'])->name('sales-orders.store');
-                Route::post('sales-orders/{salesOrder}/cancel', [Erp\SalesOrderController::class, 'cancel'])->name('sales-orders.cancel');
-                Route::post('sales-orders/{salesOrder}/proforma', [Erp\SalesOrderController::class, 'proforma'])->name('proforma.store');
-                Route::post('quotes/{quote}/proforma', [Erp\SalesOrderController::class, 'quoteProforma'])->name('proforma.quote');
-                Route::get('sales-orders/{salesOrder}/dispatch', [Erp\DispatchController::class, 'create'])->name('dispatches.create')->middleware('can:inventory.manage');
-                Route::post('sales-orders/{salesOrder}/dispatch', [Erp\DispatchController::class, 'store'])->name('dispatches.store')->middleware('can:inventory.manage');
-            });
-
-            Route::middleware('can:invoices.manage')->group(function () {
-                Route::post('sales-orders/{salesOrder}/invoices', [Erp\InvoiceController::class, 'store'])->name('invoices.store');
-                Route::get('invoices/{invoice}/edit', [Erp\InvoiceController::class, 'edit'])->name('invoices.edit');
-                Route::put('invoices/{invoice}', [Erp\InvoiceController::class, 'update'])->name('invoices.update');
-                Route::post('invoices/{invoice}/einvoice', [Erp\InvoiceController::class, 'einvoice'])->name('invoices.einvoice');
-                Route::delete('invoices/{invoice}', [Erp\InvoiceController::class, 'destroy'])->name('invoices.destroy');
-                Route::get('invoices/{invoice}/notes/create', [Erp\CreditNoteController::class, 'create'])->name('notes.create');
-                Route::post('invoices/{invoice}/notes', [Erp\CreditNoteController::class, 'store'])->name('notes.store');
-                Route::post('notes/{note}/finalize', [Erp\CreditNoteController::class, 'finalize'])->name('notes.finalize');
-                Route::delete('notes/{note}', [Erp\CreditNoteController::class, 'destroy'])->name('notes.destroy');
-            });
-
-            Route::middleware('can:payments.manage')->group(function () {
-                Route::get('payments/create', [Erp\PaymentController::class, 'create'])->name('payments.create');
-                Route::post('payments', [Erp\PaymentController::class, 'store'])->name('payments.store');
-                Route::post('payments/{payment}/apply', [Erp\PaymentController::class, 'apply'])->name('payments.apply');
-                Route::delete('payments/{payment}', [Erp\PaymentController::class, 'destroy'])->name('payments.destroy');
-            });
-
-            // Inventory, serials, warranty & RMA (FR-2P-5)
-            Route::middleware('can:inventory.view')->group(function () {
-                Route::get('inventory', [Erp\InventoryController::class, 'index'])->name('inventory.index');
-                Route::get('inventory/movements', [Erp\InventoryController::class, 'movements'])->name('inventory.movements');
-                Route::get('inventory/{mode}', [Erp\InventoryController::class, 'create'])->name('inventory.create')->where('mode', 'in|transfer|adjust');
-                Route::post('inventory/{mode}', [Erp\InventoryController::class, 'store'])->name('inventory.store')->where('mode', 'in|transfer|adjust');
-                Route::post('stock-locations', [Erp\InventoryController::class, 'storeLocation'])->name('locations.store');
-                Route::put('stock-locations/{location}', [Erp\InventoryController::class, 'updateLocation'])->name('locations.update');
-                Route::get('serials', [Erp\SerialController::class, 'index'])->name('serials.index');
-                Route::get('serials/{serial}', [Erp\SerialController::class, 'show'])->name('serials.show');
-                Route::post('serials/{serial}/rma', [Erp\SerialController::class, 'storeRma'])->name('rma.store');
-                Route::put('rma/{rma}', [Erp\SerialController::class, 'updateRma'])->name('rma.update');
-            });
-
-            // Accounting exports (FR-2P-6)
-            Route::middleware('can:exports.run')->group(function () {
-                Route::get('exports', [Erp\ExportController::class, 'index'])->name('exports.index');
-                Route::post('exports', [Erp\ExportController::class, 'download'])->name('exports.download');
-            });
         });
 
         Route::middleware('can:admin.site')->group(function () {

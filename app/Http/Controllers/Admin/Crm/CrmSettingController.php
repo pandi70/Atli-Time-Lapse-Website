@@ -25,7 +25,7 @@ class CrmSettingController extends Controller
     public function edit(): View
     {
         return view('admin.crm.settings', [
-            'settings' => CrmSetting::current(),
+            'crmSettings' => CrmSetting::current(),
             'states' => State::options(),
             'holidays' => Holiday::orderBy('date')->where('date', '>=', now()->subYear())->get(),
             'pincodeCount' => Pincode::count(),

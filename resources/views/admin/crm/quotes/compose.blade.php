@@ -24,7 +24,7 @@
             <x-admin.icon name="lock-closed" />
             <div class="grow"><strong>Central Admin approval required.</strong> This quote has
                 {{ collect([$quote->is_non_standard_terms ? 'non-standard T&Cs' : null, $quote->is_below_floor_price ? 'prices below floor' : null, $quote->has_zero_price ? 'a ₹0 line' : null])->filter()->implode(', ') }},
-                so it cannot be sent directly. Submit it with this email: it goes to the customer automatically once approved.</div>
+                so it cannot be sent directly. Submit it for Central Admin approval; once approved you can send it.</div>
         </div>
     @elseif ($quote->approval_status === 'rejected')
         <div class="crm-alert amber">
@@ -95,13 +95,9 @@
                 </div>
             @endif
 
-            @if ($whatsappAvailable)
-                <label class="form-check mb-2"><input type="checkbox" name="whatsapp" value="1" @checked(old('whatsapp'))>
-                    Also send the quote PDF on WhatsApp to +91 {{ $lead->mobile }} (approved template)</label>
-            @endif
             @if ($needsApproval)
                 <button type="submit" class="btn btn-primary w-full" formaction="{{ route('admin.crm.quotes.submit-approval', $quote) }}"><x-admin.icon name="lock-closed" /> Submit for Central Admin approval</button>
-                <p class="help mt-2">The lead moves to Pending Approval and Central Admin is alerted with the T&C changes and floor-price variance. The quote stays locked until decided.</p>
+                <p class="help mt-2">The lead moves to Pending Approval and the quote stays locked until Central Admin approves or rejects it.</p>
             @else
                 <button type="submit" class="btn btn-primary w-full"><x-admin.icon name="paper-airplane" /> Send to customer</button>
                 <p class="help mt-2">Sending locks this version, stores an immutable snapshot and PDF, marks older versions Superseded and moves the lead to Quote Sent.</p>

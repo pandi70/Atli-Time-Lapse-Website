@@ -165,8 +165,6 @@ class AccountController extends Controller
             'status' => ['required', Rule::in(array_keys(Account::STATUSES))],
             'credit_limit' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
             'payment_terms' => ['nullable', 'string', 'max:120'],
-            'payment_terms_days' => ['nullable', 'integer', 'min:0', 'max:365'],
-            'shipping_state_id' => ['nullable', 'integer', 'exists:states,id'],
         ], ['pincode.regex' => 'Enter a valid 6-digit Indian pincode.']);
 
         $state = State::find($data['state_id']);

@@ -68,7 +68,7 @@ class QuoteController extends Controller
             'products' => $products,
             'productData' => $products->mapWithKeys(fn (Product $p) => [$p->id => $this->quotes->lineFromProduct($p)])->all(),
             'gstRates' => self::GST_RATES,
-            'settings' => CrmSetting::current(),
+            'crmSettings' => CrmSetting::current(),
             'attachments' => $attachments->resolve($quote),
         ]);
     }
@@ -80,7 +80,7 @@ class QuoteController extends Controller
         $data = $request->validate([
             'lock_version' => ['required', 'integer'],
             'issue_date' => ['required', 'date'],
-            'valid_until' => ['required', 'date', 'after_or_equal:issue_date'],
+            'valid_until' => ['required', 'date', 'after_or_equal:issue_date', 'after_or_equal:'.today(config('crm.display_timezone'))->toDateString()],
             'buyer_name' => ['required', 'string', 'min:2', 'max:150'],
             'buyer_gstin' => ['nullable', 'string', 'max:20'],
             'billing_address' => ['required', 'string', 'max:1000'],
@@ -105,7 +105,7 @@ class QuoteController extends Controller
             'excluded_attachments' => ['nullable', 'array'],
             'excluded_attachments.*' => ['string', 'max:40'],
         ], [
-            'valid_until.after_or_equal' => 'The validity date must be on or after the issue date.',
+            'valid_until.after_or_equal' => 'The validity date must be on or after the issue date and not in the past.',
             'items.*.hsn_sac.regex' => 'HSN/SAC codes are 4 to 8 digits.',
         ], ['items.*.unit_price' => 'unit price', 'items.*.quantity' => 'quantity', 'items.*.name' => 'item name']);
 
@@ -211,7 +211,6 @@ class QuoteController extends Controller
             'attachments' => $resolved,
             'oversize' => $bytes > (config('crm.max_attachment_mb', 15) * 1024 * 1024) - 500 * 1024,
             'bcc' => array_filter([$settings->centralBcc(), $lead->distributor?->email]),
-            'whatsappAvailable' => app(\App\Services\Crm\WhatsAppService::class)->enabled() && \App\Services\Crm\WhatsAppService::waId($lead->mobile),
             'needsApproval' => $quote->hasDeviation() && ! $user->hasRole(Rbac::CENTRAL_ADMIN) && $quote->approval_status !== 'approved',
             'defaults' => [
                 'subject' => 'Quotation '.$quote->label().' — '.($company->company_name ?? 'ATLI India'),
@@ -241,7 +240,6 @@ class QuoteController extends Controller
             'message' => ['required', 'string', 'max:10000'],
             'confirm_deviation' => ['nullable', 'boolean'],
             'deviation_note' => ['nullable', 'string', 'max:500'],
-            'whatsapp' => ['nullable', 'boolean'],
         ]);
 
         $this->quotes->send($quote, $data, $request->user());
@@ -263,17 +261,9 @@ class QuoteController extends Controller
     public function submitApproval(Request $request, Quote $quote): RedirectResponse
     {
         $this->authorizeRecord($quote->lead);
-        $email = $request->validate([
-            'to' => ['nullable', 'email:rfc,strict', 'max:150'],
-            'cc' => ['nullable', 'string', 'max:500'],
-            'subject' => ['nullable', 'string', 'max:250'],
-            'message' => ['nullable', 'string', 'max:10000'],
-            'whatsapp' => ['nullable', 'boolean'],
-        ]);
-        $this->quotes->submitForApproval($quote, $request->user(), $email);
+        $this->quotes->submitForApproval($quote, $request->user());
 
-        return redirect()->route('admin.crm.leads.show', $quote->lead)
-            ->with('status', 'Submitted for Central Admin approval. Your email will go to the customer as soon as it is approved.');
+        return redirect()->route('admin.crm.leads.show', $quote->lead)->with('status', 'Submitted for Central Admin approval.');
     }
 
     public function decide(Request $request, Quote $quote): RedirectResponse
@@ -282,28 +272,9 @@ class QuoteController extends Controller
             'decision' => ['required', Rule::in(['approve', 'reject'])],
             'approval_remarks' => ['nullable', 'string', 'max:1000'],
         ]);
-        $result = $this->quotes->decide($quote, $data['decision'] === 'approve', $data['approval_remarks'] ?? null, $request->user());
+        $this->quotes->decide($quote, $data['decision'] === 'approve', $data['approval_remarks'] ?? null, $request->user());
 
-        if ($data['decision'] === 'reject') {
-            return back()->with('status', 'Quote '.$quote->label().' rejected. The requester was notified.');
-        }
-        if ($result['sent']) {
-            return back()->with('status', 'Quote '.$quote->label().' approved and sent to the customer.');
-        }
-
-        return back()->with($result['error'] ? 'error' : 'status', 'Quote '.$quote->label().' approved.'
-            .($result['error'] ? ' It could not be sent automatically: '.$result['error'] : ' It can now be sent.'));
-    }
-
-    /** FR-2P-2.2: Central Admin approval queue with T&C diff and floor variance. */
-    public function approvals(): View
-    {
-        $pending = Quote::where('approval_status', 'pending_approval')->where('status', 'draft')
-            ->with('lead', 'items', 'requester')->oldest('approval_requested_at')->get();
-        $recent = Quote::whereIn('approval_status', ['approved', 'rejected'])->whereNotNull('approved_at')
-            ->with('lead', 'approver', 'requester')->latest('approved_at')->limit(20)->get();
-
-        return view('admin.crm.quotes.approvals', compact('pending', 'recent'));
+        return back()->with('status', $data['decision'] === 'approve' ? 'Quote approved; it can now be sent.' : 'Quote rejected.');
     }
 
     public function destroy(Quote $quote): RedirectResponse

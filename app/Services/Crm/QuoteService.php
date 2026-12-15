@@ -116,6 +116,11 @@ class QuoteService
 
             LeadActivity::create(['lead_id' => $lead->id, 'type' => 'quote', 'outcome' => 'Revision '.$copy->label().' started from '.$source->label()]);
 
+            // SRS §3.1: "v2+ quote initiated" enters Negotiation / Revision and restarts the revision SLA.
+            if (in_array($lead->stage, [Pipeline::QUOTE_SENT, Pipeline::VERBAL, Pipeline::ON_HOLD], true)) {
+                $this->stages->transition($lead, Pipeline::NEGOTIATION, ['remarks' => 'Revision '.$copy->label().' started'], auth()->user(), viaAction: true);
+            }
+
             return $copy;
         });
     }
@@ -135,7 +140,8 @@ class QuoteService
         }
         // EC-15 optimistic locking
         if (isset($data['lock_version']) && (int) $data['lock_version'] !== (int) $quote->lock_version) {
-            $who = $quote->creator?->name ?? 'another user';
+            $who = \App\Models\AuditLog::with('user')->where('entity_type', 'Quote')->where('entity_id', $quote->id)
+                ->whereNotNull('user_id')->latest('id')->first()?->user?->name ?? $quote->creator?->name ?? 'another user';
             throw ValidationException::withMessages(['quote' => "This quote was updated by {$who} at ".India::ist($quote->updated_at).'. Reload the page to see the latest version, then re-apply your changes.']);
         }
 
@@ -156,7 +162,6 @@ class QuoteService
             // Any edit after a decision voids it: an approved quote that changes must be approved again.
             if (in_array($quote->approval_status, ['approved', 'rejected'], true)) {
                 $quote->approval_status = 'not_required';
-                $quote->pending_email = null;
             }
             $quote->lock_version++;
 
@@ -275,7 +280,7 @@ class QuoteService
     /** Immutable document snapshot (SRS §2.1 #5). */
     public function buildSnapshot(Quote $quote): array
     {
-        $quote->loadMissing('items', 'billingState', 'shippingState', 'sellerState', 'lead.contact', 'lead.distributor.billingState');
+        $quote->loadMissing('items', 'billingState', 'shippingState', 'sellerState', 'lead.contact');
         $calc = QuoteCalculator::calculate(
             $quote->items->map(fn ($i) => [
                 'quantity' => $i->quantity, 'unit_price' => $i->unit_price, 'gst_rate' => $i->gst_rate,
@@ -292,8 +297,7 @@ class QuoteService
             'valid_until' => $quote->valid_until->format('Y-m-d'),
             'lead_reference' => $quote->lead->reference,
             'tax_type' => $quote->tax_type,
-            // Central Admin, or the distributor's own letterhead (direct billing) / co-brand (commission model).
-            'seller' => app(\App\Services\Erp\DocumentBuilder::class)->seller($quote->lead->distributor, $quote->sellerState),
+            'seller' => $this->seller($quote->sellerState),
             'buyer' => [
                 'name' => $quote->buyer_name,
                 'gstin' => $quote->buyer_gstin,
@@ -326,7 +330,9 @@ class QuoteService
     /** Deterministic PDF from a snapshot. Returns the stored path on the CRM disk. */
     public function renderPdf(Quote $quote, ?array $snapshot = null, bool $store = true): string|\Barryvdh\DomPDF\PDF
     {
-        $pdf = Pdf::loadView('admin.crm.quotes.pdf', ['s' => $snapshot ?? $this->buildSnapshot($quote), 'draft' => $quote->isDraft()])
+        // A PDF built from the issued snapshot is the final document, even though send() renders it
+        // just before the status flips to "sent"; only live previews of drafts get the watermark.
+        $pdf = Pdf::loadView('admin.crm.quotes.pdf', ['s' => $snapshot ?? $this->buildSnapshot($quote), 'draft' => $snapshot === null && $quote->isDraft()])
             ->setPaper('a4');
 
         if (! $store) {
@@ -414,12 +420,6 @@ class QuoteService
 
         $this->mailer->send($lead, 'quote', [$email['to']], $email['subject'], $html, $cc, $bcc, $plan['files'], $quote, $inReplyTo);
 
-        // §5.7 optional module: the same PDF on WhatsApp (approved document template).
-        if (! empty($email['whatsapp'])) {
-            app(WhatsAppService::class)->sendTemplate($lead, 'quote_pdf', [
-                $lead->contact_name, $quote->label(), India::money($quote->grand_total),
-            ], ['disk' => config('crm.disk'), 'path' => $quote->pdf_path, 'name' => $quote->fileName()], $quote, $user);
-        }
 
         // Stage & SLA: stops the quote-response clock, starts follow-up.
         $lead->refresh();
@@ -441,61 +441,50 @@ class QuoteService
         return $quote;
     }
 
-    /**
-     * FR-2P-2.1 hard gate: a non-admin submits a deviating quote for approval. The email they
-     * composed is kept so approval can send it straight away (FR-2P-2.2).
-     *
-     * @param  array{to?: string, cc?: ?string, subject?: string, message?: string}  $email
-     */
-    public function submitForApproval(Quote $quote, User $user, array $email = []): Quote
+    /** Central Admin's billing identity, frozen into each sent quote (SRS §2.1 #5). */
+    private function seller(?State $sellerState): array
     {
-        if (! $quote->isDraft()) {
-            throw ValidationException::withMessages(['quote' => 'Only a draft quote can be submitted for approval.']);
-        }
-        if ($quote->isPendingApproval()) {
-            throw ValidationException::withMessages(['quote' => 'This quote is already waiting for Central Admin approval.']);
-        }
-        if (! $quote->hasDeviation()) {
-            throw ValidationException::withMessages(['quote' => 'This quote has standard terms and prices; send it directly.']);
-        }
-        if ($quote->items()->count() === 0) {
-            throw ValidationException::withMessages(['quote' => 'Add at least one line item first.']);
+        $settings = CrmSetting::current();
+        $company = CompanySetting::current();
+
+        return [
+            'name' => $settings->seller_legal_name ?: $company->company_name,
+            'gstin' => $settings->seller_gstin,
+            'address' => $settings->seller_address ?: $company->address,
+            'state' => $sellerState?->name,
+            'state_code' => $sellerState?->gst_code,
+            'phone' => $company->phone,
+            'email' => $settings->quotesEmail(),
+            'logo_path' => $company->logo_path,
+            'disk_logo' => false,
+            'bank_details' => $settings->bank_details,
+            'signatory_name' => $settings->signatory_name,
+            'signatory_designation' => $settings->signatory_designation,
+        ];
+    }
+
+    /**
+     * Approval hook (SRS §2.1 #4). In Phase 1 only Central Admin sends, after confirming deviations;
+     * the hard gate, approval queue and approve-and-send arrive in Phase 2.
+     */
+    public function submitForApproval(Quote $quote, User $user): Quote
+    {
+        if (! $quote->isDraft() || $quote->isPendingApproval() || ! $quote->hasDeviation()) {
+            throw ValidationException::withMessages(['quote' => 'Only a draft quote with non-standard terms or prices can be submitted for approval.']);
         }
 
-        $lead = $quote->lead;
-        DB::transaction(function () use ($quote, $user, $email, $lead) {
-            $quote->forceFill([
-                'approval_status' => 'pending_approval',
-                'approval_requested_by' => $user->id,
-                'approval_requested_at' => now(),
-                'approved_by' => null, 'approved_at' => null, 'approval_remarks' => null,
-                'pending_email' => array_filter([
-                    'to' => $email['to'] ?? null, 'cc' => $email['cc'] ?? null,
-                    'subject' => $email['subject'] ?? null, 'message' => $email['message'] ?? null,
-                    'whatsapp' => ! empty($email['whatsapp']) ?: null,
-                ], fn ($v) => $v !== null && $v !== '') ?: null,
-            ])->save();
-
-            if ($lead->stage !== Pipeline::PENDING_APPROVAL) {
-                $this->stages->transition($lead, Pipeline::PENDING_APPROVAL, ['remarks' => 'Quote '.$quote->label().' submitted for approval'], $user, viaAction: true);
-            }
-            AuditLog::record('quote.approval_requested', $quote, [], [
-                'non_standard_terms' => $quote->is_non_standard_terms, 'below_floor' => $quote->is_below_floor_price, 'grand_total' => (string) $quote->grand_total,
-            ]);
-            LeadActivity::create(['lead_id' => $lead->id, 'type' => 'quote', 'outcome' => 'Quote '.$quote->label().' submitted for Central Admin approval']);
-        });
-
-        $this->alertApprovers($quote->refresh()->load('items', 'lead'), $user);
+        $quote->forceFill([
+            'approval_status' => 'pending_approval', 'approved_by' => null, 'approved_at' => null, 'approval_remarks' => null,
+        ])->save();
+        if ($quote->lead->stage !== Pipeline::PENDING_APPROVAL) {
+            $this->stages->transition($quote->lead, Pipeline::PENDING_APPROVAL, ['remarks' => 'Quote '.$quote->label().' submitted for approval'], $user, viaAction: true);
+        }
+        AuditLog::record('quote.approval_requested', $quote);
 
         return $quote;
     }
 
-    /**
-     * FR-2P-2.2: Approve (unlocks and auto-sends the stored email) or Reject (back to Under Review, remarks mandatory).
-     *
-     * @return array{quote: Quote, sent: bool, error: ?string}
-     */
-    public function decide(Quote $quote, bool $approve, ?string $remarks, User $admin): array
+    public function decide(Quote $quote, bool $approve, ?string $remarks, User $admin): Quote
     {
         if (! $quote->isPendingApproval()) {
             throw ValidationException::withMessages(['quote' => 'This quote is not waiting for approval.']);
@@ -504,103 +493,18 @@ class QuoteService
             throw ValidationException::withMessages(['approval_remarks' => 'Remarks are required when rejecting a quote.']);
         }
 
-        $requester = $quote->requester;
-        $email = $quote->pending_email;
-
         $quote->forceFill([
             'approval_status' => $approve ? 'approved' : 'rejected',
             'approved_by' => $admin->id,
             'approved_at' => now(),
             'approval_remarks' => $remarks,
-            'pending_email' => $approve ? $email : null,
         ])->save();
         AuditLog::record($approve ? 'quote.approved' : 'quote.rejected', $quote, [], [], $remarks);
-        LeadActivity::create([
-            'lead_id' => $quote->lead_id, 'type' => 'quote',
-            'outcome' => 'Quote '.$quote->label().($approve ? ' approved' : ' rejected').' by '.$admin->name,
-            'body' => $remarks,
-        ]);
 
-        $sent = false;
-        $error = null;
-        if (! $approve) {
-            if ($quote->lead->stage === Pipeline::PENDING_APPROVAL) {
-                $this->stages->transition($quote->lead, Pipeline::UNDER_REVIEW, ['remarks' => 'Quote rejected: '.$remarks], $admin, viaAction: true);
-            }
-        } elseif ($email && filled($email['to'] ?? null) && filled($email['subject'] ?? null) && filled($email['message'] ?? null)) {
-            try {
-                $this->send($quote->refresh(), $email + [
-                    'confirm_deviation' => true,
-                    'deviation_note' => 'Approved by '.$admin->name.($remarks ? ': '.$remarks : ''),
-                ], $requester && $requester->is_active ? $requester : $admin);
-                $quote->forceFill(['pending_email' => null])->save();
-                $sent = true;
-            } catch (ValidationException $e) {
-                $error = collect($e->errors())->flatten()->first();
-            }
+        if (! $approve && $quote->lead->stage === Pipeline::PENDING_APPROVAL) {
+            $this->stages->transition($quote->lead, Pipeline::UNDER_REVIEW, ['remarks' => 'Quote rejected: '.$remarks], $admin, viaAction: true);
         }
 
-        $this->notifyRequester($quote, $requester, $approve, $remarks, $sent, $admin);
-
-        return ['quote' => $quote->refresh(), 'sent' => $sent, 'error' => $error];
-    }
-
-    private function alertApprovers(Quote $quote, User $requester): void
-    {
-        $to = User::role(Rbac::CENTRAL_ADMIN)->where('is_active', true)->pluck('email')->filter()->all()
-            ?: array_filter([CrmSetting::current()->centralBcc()]);
-        if (! $to) {
-            return;
-        }
-
-        $reasons = array_filter([
-            $quote->is_non_standard_terms ? 'T&Cs differ from the standard template' : null,
-            $quote->is_below_floor_price ? 'line(s) priced below floor' : null,
-            $quote->has_zero_price ? 'a ₹0 line or 100% discount' : null,
-        ]);
-        $html = '<p><strong>'.e($requester->name).'</strong> submitted quote <strong>'.e($quote->label()).'</strong> for '
-            .e($quote->buyer_name).' (lead '.e($quote->lead->reference).') for approval.</p>'
-            .'<p>Grand total: <strong>'.e(India::money($quote->grand_total)).'</strong><br>Reason: '.e(implode('; ', $reasons)).'</p>';
-
-        if ($variance = $quote->floorVariance()) {
-            $html .= '<p><strong>Margin / floor-price variance</strong></p><table cellpadding="6" style="border-collapse:collapse;border:1px solid #ddd;font-size:13px">'
-                .'<tr style="background:#f3f4f6"><th align="left">Item</th><th>Qty</th><th align="right">Net unit</th><th align="right">Floor</th><th align="right">Variance</th><th align="right">Shortfall</th></tr>';
-            foreach ($variance as $v) {
-                $html .= '<tr><td>'.e($v['name']).'</td><td align="center">'.$v['quantity'].'</td><td align="right">'.e(India::money($v['net'])).'</td><td align="right">'
-                    .e(India::money($v['floor'])).'</td><td align="right" style="color:#b91c1c">'.e(India::money($v['variance'])).($v['percent'] !== null ? ' ('.$v['percent'].'%)' : '')
-                    .'</td><td align="right">'.e(India::money($v['total_shortfall'])).'</td></tr>';
-            }
-            $html .= '</table>';
-        }
-
-        if ($quote->is_non_standard_terms && $quote->terms_diff) {
-            $html .= '<p><strong>T&amp;C changes</strong> (red = removed from standard, green = added):</p><div style="font-family:monospace;font-size:12px;border:1px solid #ddd;padding:8px">';
-            foreach ($quote->terms_diff['diff'] ?? [] as $row) {
-                if ($row['type'] === 'same') {
-                    continue;
-                }
-                $html .= '<div style="background:'.($row['type'] === 'added' ? '#dcfce7' : '#fee2e2').'">'.($row['type'] === 'added' ? '+ ' : '− ').e($row['text']).'</div>';
-            }
-            $html .= '</div>';
-        }
-
-        $html .= '<p><a href="'.e(route('admin.crm.approvals.index')).'">Open the approval queue</a> to approve or reject.</p>';
-
-        $this->mailer->send(null, 'internal_alert', $to, 'Approval needed: quote '.$quote->label().' — '.$quote->buyer_name, $html);
-    }
-
-    private function notifyRequester(Quote $quote, ?User $requester, bool $approved, ?string $remarks, bool $sent, User $admin): void
-    {
-        if (! $requester?->email || $requester->is($admin)) {
-            return;
-        }
-        $html = '<p>Quote <strong>'.e($quote->label()).'</strong> for '.e($quote->buyer_name).' (lead '.e($quote->lead->reference).') was <strong>'
-            .($approved ? 'approved' : 'rejected').'</strong> by '.e($admin->name).'.</p>'
-            .($remarks ? '<p>Remarks: '.e($remarks).'</p>' : '')
-            .($approved ? ($sent ? '<p>It has been sent to the customer.</p>' : '<p>You can now send it to the customer.</p>')
-                : '<p>The lead is back in Under Review. Edit the quote and resubmit, or bring it in line with standard terms and floor prices.</p>')
-            .'<p><a href="'.e(route('admin.crm.leads.show', $quote->lead)).'">Open the lead</a></p>';
-
-        $this->mailer->send(null, 'internal_alert', [$requester->email], 'Quote '.$quote->label().($approved ? ' approved' : ' rejected'), $html);
+        return $quote;
     }
 }

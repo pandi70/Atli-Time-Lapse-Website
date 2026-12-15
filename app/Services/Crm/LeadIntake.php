@@ -281,17 +281,6 @@ class LeadIntake
             );
         }
 
-        // §5.7 optional module: WhatsApp RFQ acknowledgement (approved template).
-        if (config('whatsapp.auto_rfq_ack')) {
-            try {
-                app(WhatsAppService::class)->sendTemplate($lead, 'rfq_ack', [
-                    $lead->contact_name, $lead->reference, $company->company_name ?? config('app.name'),
-                ]);
-            } catch (\Throwable $e) {
-                report($e);
-            }
-        }
-
         AuditLog::record('lead.intake_emails', $lead, [], ['distributor' => $lead->distributor?->company_name]);
     }
 }

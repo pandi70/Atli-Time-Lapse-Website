@@ -8,7 +8,7 @@ use Spatie\Permission\PermissionRegistrar;
 
 /**
  * Role / permission matrix from SRS §2.2. Central Admin passes every check (Gate::before);
- * the other roles are created now so Phase 2 only has to assign them.
+ * the other roles get the Phase 1 CRM permissions below.
  */
 class Rbac
 {
@@ -28,7 +28,7 @@ class Rbac
         'leads.view' => [self::INTERNAL_SALES, self::FINANCE_OPS, self::DISTRIBUTOR],
         'leads.create' => [self::INTERNAL_SALES, self::DISTRIBUTOR],
         'leads.update' => [self::INTERNAL_SALES, self::DISTRIBUTOR],
-        'leads.reassign' => [],
+        'leads.reassign' => [self::DISTRIBUTOR], // distributors: within their own users only (enforced in LeadController::assign)
         'leads.reopen' => [],
         'customers.view' => [self::INTERNAL_SALES, self::FINANCE_OPS, self::DISTRIBUTOR],
         'customers.manage' => [],
@@ -37,20 +37,9 @@ class Rbac
         'quotes.approve' => [],
         'po.upload' => [self::INTERNAL_SALES, self::FINANCE_OPS, self::DISTRIBUTOR],
         'emails.unmatched' => [self::INTERNAL_SALES],
-        'whatsapp.send' => [self::INTERNAL_SALES, self::DISTRIBUTOR], // §5.7 optional module
         'crm.settings' => [],
         'audit.view' => [],
         'admin.site' => [], // products, website content, users, settings
-        // Phase 2 ERP (SRS §2.2: "Invoicing, Payments & Inventory": Finance full, Sales read-only own, Distributor own)
-        'erp.view' => [self::INTERNAL_SALES, self::FINANCE_OPS, self::DISTRIBUTOR],
-        'orders.manage' => [self::FINANCE_OPS],
-        'invoices.manage' => [self::FINANCE_OPS],
-        'payments.manage' => [self::FINANCE_OPS],
-        'inventory.view' => [self::INTERNAL_SALES, self::FINANCE_OPS, self::DISTRIBUTOR],
-        'inventory.manage' => [self::FINANCE_OPS],
-        'inventory.adjust' => [], // stock adjustments are Central Admin only (FR-2P-5.1)
-        'rma.manage' => [self::FINANCE_OPS],
-        'exports.run' => [self::FINANCE_OPS],
     ];
 
     public static function sync(): void

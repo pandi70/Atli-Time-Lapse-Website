@@ -27,7 +27,7 @@
                                 </div>
                             </td>
                             <td class="muted">{{ $user->email }}</td>
-                            <td><span class="badge badge-blue">{{ $user->roleLabel() }}</span></td>
+                            <td><span class="badge badge-blue">{{ $user->roleLabel() }}</span>@if ($user->is_active === false) <span class="badge badge-gray">Inactive</span>@endif @if ($user->hasTwoFactor()) <span class="badge badge-green" title="Two-factor sign-in on">2FA</span>@endif</td>
                             <td class="muted nowrap">{{ $user->created_at?->format('d M Y') }}</td>
                             <td class="nowrap" style="text-align:right">
                                 <a href="{{ route('admin.users.edit', $user) }}" class="btn btn-edit btn-sm" title="Edit"><x-admin.icon name="pencil" /></a>

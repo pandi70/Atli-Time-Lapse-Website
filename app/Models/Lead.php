@@ -16,7 +16,7 @@ class Lead extends Model
 {
     use Auditable, HasOwnership;
 
-    protected array $auditExclude = ['last_activity_at', 'unread_reply_at', 'last_whatsapp_in_at', 'po_reminder_sent_on'];
+    protected array $auditExclude = ['last_activity_at', 'unread_reply_at'];
 
     protected $fillable = [
         'reference', 'lead_source', 'stage', 'account_id', 'contact_id', 'contact_name', 'mobile', 'email', 'designation',
@@ -28,8 +28,6 @@ class Lead extends Model
     ];
 
     protected $casts = [
-        'last_whatsapp_in_at' => 'datetime',
-        'po_reminder_sent_on' => 'date',
         'tracking' => 'array',
         'estimated_value' => 'decimal:2',
         'is_incomplete' => 'boolean',
@@ -80,11 +78,6 @@ class Lead extends Model
         return $this->hasMany(LeadActivity::class)->latest('occurred_at')->latest('id');
     }
 
-    public function whatsappMessages(): HasMany
-    {
-        return $this->hasMany(WhatsappMessage::class);
-    }
-
     public function emails(): HasMany
     {
         return $this->hasMany(LeadEmail::class)->latest('id');
@@ -114,11 +107,6 @@ class Lead extends Model
     public function scopeFinanceVisible(Builder $query): Builder
     {
         return $query->where('leads.stage', Pipeline::WON);
-    }
-
-    public function salesOrders(): HasMany
-    {
-        return $this->hasMany(SalesOrder::class);
     }
 
     public function scopeOpen(Builder $query): Builder

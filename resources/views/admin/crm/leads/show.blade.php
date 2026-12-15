@@ -198,15 +198,7 @@
                                         <td>{{ $po->quote->label() }}</td>
                                         <td class="num">{{ India::money($po->po_value) }}</td>
                                         <td class="num {{ abs((float) $po->variance) > 5 ? 'text-red-600' : '' }}" title="{{ $po->variance_note }}">{{ India::money($po->variance) }}</td>
-                                        <td style="text-align:right" class="nowrap"><a href="{{ route('admin.crm.purchase-orders.file', $po) }}" target="_blank" class="btn btn-light btn-sm"><x-admin.icon name="eye" /> File</a>
-                                            @if ($po->salesOrder)
-                                                @can('erp.view')<a href="{{ route('admin.erp.sales-orders.show', $po->salesOrder) }}" class="btn btn-light btn-sm"><x-admin.icon name="fa-file-signature" /> {{ $po->salesOrder->so_number }}</a>@endcan
-                                            @else
-                                                @can('orders.manage')
-                                                    <form method="POST" action="{{ route('admin.erp.sales-orders.store', $po) }}" class="inline">@csrf<button class="btn btn-primary btn-sm"><x-admin.icon name="plus" /> Sales order</button></form>
-                                                @endcan
-                                            @endif
-                                        </td>
+                                        <td style="text-align:right" class="nowrap"><a href="{{ route('admin.crm.purchase-orders.file', $po) }}" target="_blank" class="btn btn-light btn-sm"><x-admin.icon name="eye" /> File</a></td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -270,7 +262,8 @@
                                 <option value="">Select…</option>
                                 @foreach (Pipeline::LOSS_REASONS as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach
                             </select>
-                            <textarea name="loss_remarks" rows="2" class="form-control" maxlength="1000" placeholder="Remarks (competitor, price, etc.)"></textarea>
+                            <label class="form-label">Remarks <span class="req">*</span></label>
+                            <textarea name="loss_remarks" rows="2" class="form-control" maxlength="1000" placeholder="Which competitor, price gap, reason for cancellation…"></textarea>
                         </div>
                         <div data-show-for="{{ implode(',', Pipeline::REOPEN[$lead->stage] ?? []) }}" hidden>
                             <label class="form-label">Reason for reopening <span class="req">*</span></label>
@@ -341,46 +334,6 @@
                 </form>
             @endif
 
-            {{-- WhatsApp Business API (§5.7 optional module) --}}
-            @if ($whatsapp['enabled'])
-                <div class="card">
-                    <div class="card-header"><h2><x-admin.icon name="whatsapp" style="color:#16a34a" /> WhatsApp</h2>
-                        <span class="small muted">{{ $whatsapp['windowOpen'] ? '24-h reply window open' : 'templates only' }}</span></div>
-                    <div class="card-body small space-y-2">
-                        <div class="max-h-64 overflow-auto space-y-1">
-                            @forelse ($whatsapp['messages'] as $m)
-                                <div class="{{ $m->isInbound() ? '' : 'text-right' }}">
-                                    <span class="inline-block rounded px-2 py-1" style="background: {{ $m->isInbound() ? '#f3f4f6' : '#dcfce7' }}">{{ $m->body }}</span>
-                                    <div class="muted" style="font-size:.7rem">{{ India::ist($m->created_at) }}@unless ($m->isInbound()) · <span class="badge {{ $m->statusColor() }}">{{ $m->status }}</span>@endunless
-                                        @if ($m->error)<span class="text-red-600">{{ $m->error }}</span>@endif</div>
-                                </div>
-                            @empty
-                                <p class="muted">No WhatsApp messages yet.</p>
-                            @endforelse
-                        </div>
-                        @can('whatsapp.send')
-                            @if ($whatsapp['number'])
-                                <form method="POST" action="{{ route('admin.crm.leads.whatsapp.send', $lead) }}" class="space-y-2 border-t pt-2">@csrf
-                                    @if ($whatsapp['windowOpen'])
-                                        <textarea name="text" rows="2" class="form-control" maxlength="4000" placeholder="Reply to the customer"></textarea>
-                                        <button name="mode" value="text" class="btn btn-primary btn-sm">Send reply</button>
-                                    @endif
-                                    <div class="flex flex-wrap gap-1">
-                                        @if ($activeQuote && $activeQuote->pdf_path)<button name="mode" value="quote_pdf" class="btn btn-light btn-sm">Send quote PDF</button>
-                                            <button name="mode" value="po_reminder" class="btn btn-light btn-sm">PO reminder</button>@endif
-                                        <button name="mode" value="rfq_ack" class="btn btn-light btn-sm">RFQ acknowledgement</button>
-                                    </div>
-                                    @error('whatsapp')<p class="text-red-600">{{ $message }}</p>@enderror
-                                    @error('text')<p class="text-red-600">{{ $message }}</p>@enderror
-                                </form>
-                            @else
-                                <p class="muted">No valid Indian mobile on this lead.</p>
-                            @endif
-                        @endcan
-                    </div>
-                </div>
-            @endif
-
             {{-- Customer --}}
             @if ($lead->account)
                 <div class="card">
@@ -398,7 +351,7 @@
             @endif
 
             {{-- Assignment --}}
-            @can('leads.reassign')
+            @if (auth()->user()->can('leads.reassign') && (auth()->user()->hasRole('central_admin') || ($lead->distributor_id && $lead->distributor_id === auth()->user()->distributor_id)))
                 <form method="POST" action="{{ route('admin.crm.leads.assign', $lead) }}" class="card">
                     @csrf
                     <div class="card-header"><h2><x-admin.icon name="users" /> Owner & territory</h2></div>
@@ -407,15 +360,17 @@
                             <option value="">Central Admin (default)</option>
                             @foreach ($users as $u)<option value="{{ $u->id }}" @selected($lead->assigned_user_id === $u->id)>{{ $u->name }}</option>@endforeach
                         </select>
-                        <select name="distributor_id" class="form-control">
-                            <option value="">No distributor</option>
-                            @foreach ($distributors as $d)<option value="{{ $d->id }}" @selected($lead->distributor_id === $d->id)>{{ $d->company_name }}</option>@endforeach
-                        </select>
+                        @role('central_admin')
+                            <select name="distributor_id" class="form-control">
+                                <option value="">No distributor</option>
+                                @foreach ($distributors as $d)<option value="{{ $d->id }}" @selected($lead->distributor_id === $d->id)>{{ $d->company_name }}</option>@endforeach
+                            </select>
+                        @endrole
                         <input type="text" name="reason" class="form-control" maxlength="500" required placeholder="Reason for reassignment">
                         <button class="btn btn-light w-full">Reassign</button>
                     </div>
                 </form>
-            @endcan
+            @endif
         </div>
     </div>
 
@@ -464,7 +419,7 @@ Regards,
     const select = document.getElementById('stageSelect');
     if (!select) return;
     const toggle = () => document.querySelectorAll('#stageForm [data-show-for]').forEach((el) => {
-        el.hidden = !el.dataset.showFor.split(',').includes(select.value);
+        el.hidden = !select.value || !el.dataset.showFor.split(',').includes(select.value);
     });
     select.addEventListener('change', toggle);
     toggle();
