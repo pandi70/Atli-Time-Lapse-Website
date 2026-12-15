@@ -79,6 +79,16 @@
                             pattern="{{ $fr['org'] }}" data-msg-pattern="Use letters, digits, spaces and . , &amp; ' ( ) - / only." autocomplete="organization" class="{{ $input }}">
                         <p id="company_name-error" class="{{ $error }}" @unless ($errors->has('company_name')) hidden @endunless>{{ $errors->first('company_name') }}</p>
                     </div>
+                    <div class="sm:col-span-3">
+                        <label for="designation" class="{{ $label }}">Designation <span class="font-normal text-stone-400">(optional)</span></label>
+                        <input type="text" name="designation" id="designation" value="{{ old('designation') }}" maxlength="100" autocomplete="organization-title" placeholder="e.g. Project Manager" class="{{ $input }}">
+                        <p id="designation-error" class="{{ $error }}" @unless ($errors->has('designation')) hidden @endunless>{{ $errors->first('designation') }}</p>
+                    </div>
+                    <div class="sm:col-span-3">
+                        <label for="gstin" class="{{ $label }}">GSTIN <span class="font-normal text-stone-400">(optional, for a GST invoice)</span></label>
+                        <input type="text" name="gstin" id="gstin" value="{{ old('gstin') }}" maxlength="15" pattern="[0-9A-Za-z]{15}" data-msg-pattern="A GSTIN has 15 letters and digits, e.g. 33ABCDE1234F1Z5." placeholder="e.g. 33ABCDE1234F1Z5" class="{{ $input }} uppercase">
+                        <p id="gstin-error" class="{{ $error }}" @unless ($errors->has('gstin')) hidden @endunless>{{ $errors->first('gstin') }}</p>
+                    </div>
                 </div>
             </fieldset>
 
@@ -107,6 +117,13 @@
                         <input type="number" name="quantity" id="quantity" value="{{ old('quantity') }}" min="1" max="10000" step="1" inputmode="numeric" placeholder="e.g. 2" class="{{ $input }}">
                         <p id="quantity-error" class="{{ $error }}" @unless ($errors->has('quantity')) hidden @endunless>{{ $errors->first('quantity') }}</p>
                     </div>
+                    <div class="sm:col-span-6 -mt-1">
+                        <label class="inline-flex items-center gap-2 text-sm text-stone-700">
+                            <input type="hidden" name="needs_solar" value="0">
+                            <input type="checkbox" name="needs_solar" value="1" @checked(old('needs_solar')) class="size-4 rounded border-stone-300 text-brand-500 focus:ring-brand-400">
+                            No mains power on site: quote with a solar power kit
+                        </label>
+                    </div>
                     <div class="sm:col-span-2">
                         <label for="country" class="{{ $label }}">Country</label>
                         <input type="text" name="country" id="country" value="{{ old('country', 'India') }}" required minlength="2" maxlength="100"
@@ -120,7 +137,20 @@
                         <p id="city-error" class="{{ $error }}" @unless ($errors->has('city')) hidden @endunless>{{ $errors->first('city') }}</p>
                     </div>
                     <div class="sm:col-span-2">
-                        <label for="postal_code" class="{{ $label }}">PIN / postal code <span class="font-normal text-stone-400">(optional)</span></label>
+                        <label for="state_id" class="{{ $label }}">State <span class="font-normal text-stone-400">(India)</span></label>
+                        <div class="relative">
+                            <select name="state_id" id="state_id" autocomplete="address-level1" class="{{ $input }} appearance-none pr-9">
+                                <option value="">Select state</option>
+                                @foreach ($states as $state)
+                                    <option value="{{ $state->id }}" @selected((int) old('state_id') === $state->id)>{{ $state->name }}</option>
+                                @endforeach
+                            </select>
+                            <x-heroicon-o-chevron-down class="pointer-events-none absolute top-1/2 right-3 mt-0.5 size-4 -translate-y-1/2 text-stone-400" />
+                        </div>
+                        <p id="state_id-error" class="{{ $error }}" @unless ($errors->has('state_id')) hidden @endunless>{{ $errors->first('state_id') }}</p>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="postal_code" class="{{ $label }}">PIN code <span class="font-normal text-stone-400">(required in India)</span></label>
                         <input type="text" name="postal_code" id="postal_code" value="{{ old('postal_code') }}" maxlength="10"
                             pattern="{{ $fr['postal'] }}" data-msg-pattern="3 to 10 letters, digits, spaces or hyphens." autocomplete="postal-code" placeholder="e.g. 600083" class="{{ $input }}">
                         <p id="postal_code-error" class="{{ $error }}" @unless ($errors->has('postal_code')) hidden @endunless>{{ $errors->first('postal_code') }}</p>

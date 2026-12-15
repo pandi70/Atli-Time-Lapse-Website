@@ -12,7 +12,7 @@
         <div class="table-wrap">
             <table>
                 <thead>
-                    <tr><th>User</th><th>Email</th><th>Added</th><th></th></tr>
+                    <tr><th>User</th><th>Email</th><th>Role</th><th>Added</th><th></th></tr>
                 </thead>
                 <tbody>
                     @forelse ($users as $user)
@@ -27,6 +27,7 @@
                                 </div>
                             </td>
                             <td class="muted">{{ $user->email }}</td>
+                            <td><span class="badge badge-blue">{{ $user->roleLabel() }}</span></td>
                             <td class="muted nowrap">{{ $user->created_at?->format('d M Y') }}</td>
                             <td class="nowrap" style="text-align:right">
                                 <a href="{{ route('admin.users.edit', $user) }}" class="btn btn-edit btn-sm" title="Edit"><x-admin.icon name="pencil" /></a>
@@ -36,7 +37,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="4"><div class="empty"><x-admin.icon name="users" />No users match your search.</div></td></tr>
+                        <tr><td colspan="5"><div class="empty"><x-admin.icon name="users" />No users match your search.</div></td></tr>
                     @endforelse
                 </tbody>
             </table>

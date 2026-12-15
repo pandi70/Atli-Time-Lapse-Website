@@ -24,6 +24,7 @@ class AdminPanelTest extends TestCase
         parent::setUp();
         Mail::fake();
         $this->admin = User::factory()->create(['name' => 'Asha Admin']);
+        $this->admin->assignRole('central_admin');
     }
 
     public function test_public_forms_are_stored_in_the_admin_inbox(): void
@@ -282,15 +283,20 @@ class AdminPanelTest extends TestCase
         $this->actingAs($this->admin);
 
         $this->post(route('admin.users.store'), [
-            'name' => 'New Admin', 'email' => 'new@example.com', 'password' => 'Secret#123', 'password_confirmation' => 'Secret#123',
+            'name' => 'New Admin', 'email' => 'new@example.com', 'password' => 'Secret#123', 'password_confirmation' => 'Secret#123', 'role' => 'central_admin',
         ])->assertRedirect(route('admin.users.index'));
         $other = User::where('email', 'new@example.com')->firstOrFail();
         $this->assertTrue(Hash::check('Secret#123', $other->password));
 
         // Blank password on update keeps the old one.
-        $this->put(route('admin.users.update', $other), ['name' => 'Renamed', 'email' => 'new@example.com', 'password' => '', 'password_confirmation' => ''])
+        $this->put(route('admin.users.update', $other), ['name' => 'Renamed', 'email' => 'new@example.com', 'password' => '', 'password_confirmation' => '', 'role' => 'internal_sales'])
             ->assertRedirect();
         $this->assertTrue(Hash::check('Secret#123', $other->fresh()->password));
+        $this->assertTrue($other->fresh()->hasRole('internal_sales'));
+
+        // An internal sales user cannot reach the site admin pages.
+        $this->actingAs($other->fresh())->get(route('admin.users.index'))->assertForbidden();
+        $this->actingAs($this->admin);
 
         $this->delete(route('admin.users.destroy', $this->admin))->assertSessionHas('error');
         $this->assertModelExists($this->admin);

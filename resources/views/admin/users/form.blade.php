@@ -39,6 +39,27 @@
             </div>
         </div>
 
+        <div class="grid gap-4 sm:grid-cols-2 pt-2">
+            <div>
+                <label for="role" class="form-label">Role</label>
+                <select name="role" id="role" class="form-control" required>
+                    @foreach (\App\Support\Crm\Rbac::ROLES as $key => $label)
+                        <option value="{{ $key }}" @selected(old('role', $user->getRoleNames()->first() ?? 'central_admin') === $key)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                <p class="help mt-1">Phase 1 runs with a single Central Admin. Other roles are ready for Phase 2.</p>
+            </div>
+            <div>
+                <label for="distributor_id" class="form-label">Distributor (for distributor users)</label>
+                <select name="distributor_id" id="distributor_id" class="form-control">
+                    <option value="">None</option>
+                    @foreach ($distributors as $d)
+                        <option value="{{ $d->id }}" @selected(old('distributor_id', $user->distributor_id) == $d->id)>{{ $d->company_name }}</option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
+
         <div class="flex items-center gap-2 pt-2">
             <button type="submit" class="btn btn-primary"><x-admin.icon name="check" /> {{ $user->exists ? 'Save changes' : 'Create admin' }}</button>
             <a href="{{ route('admin.users.index') }}" class="btn btn-outline">Cancel</a>

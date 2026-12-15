@@ -254,3 +254,23 @@ function initTableScrollHints() {
         update();
     });
 }
+
+// Generic modals: <button data-modal-open="id"> opens <div class="modal" id="id" hidden>; [data-modal-close] closes.
+document.addEventListener('click', (e) => {
+    const opener = e.target.closest('[data-modal-open]');
+    if (opener) {
+        const modal = document.getElementById(opener.dataset.modalOpen);
+        if (modal) {
+            e.preventDefault();
+            modal.hidden = false;
+            modal.querySelector('input:not([type=hidden]), select, textarea')?.focus();
+        }
+        return;
+    }
+    if (e.target.closest('[data-modal-close]')) {
+        e.target.closest('.modal').hidden = true;
+    }
+});
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') document.querySelectorAll('.modal:not([hidden])').forEach((m) => { m.hidden = true; });
+});

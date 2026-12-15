@@ -159,7 +159,17 @@ class ProductController extends Controller
             'documents.*.label' => ['nullable', 'string', 'max:150'],
             'documents.*.file' => ['nullable', 'file', 'mimes:pdf,zip,doc,docx,xls,xlsx,jpg,jpeg,png,apk,exe,dmg', 'max:51200'],
             'sort_order' => ['required', 'integer', 'min:0', 'max:9999'],
+            // CRM product master (FR-4.2)
+            'crm_type' => ['sometimes', 'required', Rule::in(array_keys(Product::CRM_TYPES))],
+            'hsn_sac' => ['nullable', 'string', 'regex:/^[0-9]{4,8}$/'],
+            'gst_rate' => ['sometimes', 'required', Rule::in([0, 5, 12, 18, 28])],
+            'floor_price' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'lte:price'],
+            'quote_description' => ['nullable', 'string', 'max:500'],
+            'warranty_months' => ['sometimes', 'required', 'integer', 'min:0', 'max:120'],
+            'documents.*.is_pamphlet' => ['nullable', 'boolean'],
         ], FormRules::messages() + [
+            'hsn_sac.regex' => 'HSN/SAC codes are 4 to 8 digits.',
+            'floor_price.lte' => 'The floor (minimum) price cannot be higher than the list price.',
             'sale_price.lt' => 'The sale price must be lower than the regular price.',
             'image.dimensions' => 'The cover image must be at least 200 × 200 pixels.',
             'documents.*.file.mimes' => 'Documents must be PDF, ZIP, Word, Excel, image or installer files.',
@@ -170,6 +180,7 @@ class ProductController extends Controller
         ]) + [
             'is_featured' => $request->boolean('is_featured'),
             'is_active' => $request->boolean('is_active'),
+            'requires_serial' => $request->boolean('requires_serial'),
         ];
     }
 
@@ -271,7 +282,13 @@ class ProductController extends Controller
                 $filePath = $file->store('product-documents', 'public');
             }
 
-            $attributes = ['label' => $label, 'file_path' => $filePath, 'sort_order' => $index];
+            // Quote pamphlets must be PDFs of at most 5 MB (FR-4.3).
+            $isPdf = str_ends_with(strtolower((string) $filePath), '.pdf')
+                && (! $file || $file->getSize() <= 5 * 1024 * 1024);
+            $attributes = [
+                'label' => $label, 'file_path' => $filePath, 'sort_order' => $index,
+                'is_pamphlet' => $isPdf && (bool) ($row['is_pamphlet'] ?? true),
+            ];
 
             if ($existing) {
                 $existing->update($attributes);

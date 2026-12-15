@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Support\FormRules;
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Models\Distributor;
 use App\Models\User;
+use App\Support\Crm\Rbac;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -30,19 +33,24 @@ class UserController extends Controller
 
     public function create(): View
     {
-        return view('admin.users.form', ['user' => new User]);
+        return view('admin.users.form', ['user' => new User, 'distributors' => $this->distributors()]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        User::create($this->validated($request, new User));
+        $data = $this->validated($request, new User);
+        $role = $data['role'];
+        unset($data['role']);
+        $user = User::create($data);
+        $user->syncRoles([$role]);
+        AuditLog::record('user.role_assigned', $user, [], ['role' => $role]);
 
         return redirect()->route('admin.users.index')->with('status', 'Admin user created.');
     }
 
     public function edit(User $user): View
     {
-        return view('admin.users.form', ['user' => $user]);
+        return view('admin.users.form', ['user' => $user, 'distributors' => $this->distributors()]);
     }
 
     public function update(Request $request, User $user): RedirectResponse
@@ -53,7 +61,18 @@ class UserController extends Controller
             unset($data['password']);
         }
 
+        $role = $data['role'];
+        unset($data['role']);
+        if ($user->is($request->user()) && $role !== Rbac::CENTRAL_ADMIN && $user->isCentralAdmin()) {
+            return back()->withInput()->with('error', "You can't remove your own Central Admin role.");
+        }
+
+        $oldRole = $user->getRoleNames()->first();
         $user->update($data);
+        $user->syncRoles([$role]);
+        if ($oldRole !== $role) {
+            AuditLog::record('user.role_changed', $user, ['role' => $oldRole], ['role' => $role]);
+        }
 
         return redirect()->route('admin.users.index')->with('status', 'Admin user updated.');
     }
@@ -79,6 +98,15 @@ class UserController extends Controller
             'name' => FormRules::personName(),
             'email' => [...FormRules::email(), Rule::unique('users', 'email')->ignore($user->id)],
             'password' => [$user->exists ? 'nullable' : 'required', 'string', 'max:72', 'confirmed', Password::min(8)->letters()->mixedCase()->numbers()->symbols()],
-        ], FormRules::messages());
+            'role' => ['required', Rule::in(array_keys(Rbac::ROLES))],
+            'distributor_id' => ['nullable', 'required_if:role,'.Rbac::DISTRIBUTOR, 'integer', 'exists:distributors,id'],
+        ], FormRules::messages() + ['distributor_id.required_if' => 'Choose the distributor this user belongs to.']) + [
+            'is_active' => $request->boolean('is_active', true),
+        ];
+    }
+
+    private function distributors()
+    {
+        return Distributor::orderBy('company_name')->get(['id', 'company_name']);
     }
 }

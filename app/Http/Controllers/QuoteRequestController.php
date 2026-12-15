@@ -6,6 +6,8 @@ use App\Mail\QuoteRequestSubmitted;
 use App\Models\CompanySetting;
 use App\Models\Product;
 use App\Models\QuoteRequest;
+use App\Models\State;
+use App\Services\Crm\WebsiteLeadBridge;
 use App\Support\FormRules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,12 +22,15 @@ class QuoteRequestController extends Controller
         return view('request-quote', [
             'settings' => CompanySetting::current(),
             'products' => Product::where('is_active', true)->orderBy('name')->get(),
+            'states' => State::options(),
             'selectedProductId' => old('product_id', $request->query('product_id')),
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, WebsiteLeadBridge $crm): RedirectResponse
     {
+        $inIndia = in_array(mb_strtolower(trim((string) $request->input('country'))), ['india', 'in', 'bharat'], true);
+
         $data = $request->validate([
             'first_name' => FormRules::personName(),
             'last_name' => FormRules::personName(),
@@ -38,11 +43,23 @@ class QuoteRequestController extends Controller
             'city' => FormRules::place(),
             'postal_code' => ['nullable', 'string', 'regex:'.FormRules::POSTAL_CODE],
             'requirements' => FormRules::message(),
+            'state_id' => [$inIndia ? 'required' : 'nullable', 'integer', 'exists:states,id'],
+            'designation' => ['nullable', 'string', 'max:100'],
+            'gstin' => ['nullable', 'string', 'max:20'],
+            'needs_solar' => ['nullable', 'boolean'],
             'hp_website' => FormRules::honeypot(),
-        ], FormRules::messages(), ['product_id' => 'product', 'phone' => 'mobile number']);
+        ], FormRules::messages() + ['state_id.required' => 'Choose your state.'], ['product_id' => 'product', 'phone' => 'mobile number', 'state_id' => 'state', 'gstin' => 'GSTIN']);
         unset($data['hp_website']);
 
-        $quoteRequest = QuoteRequest::create($data + ['status' => 'new']);
+        // Indian enquiries also go through the CRM rules (pincode ↔ state, GSTIN ↔ state, Indian mobile).
+        $leadPayload = $inIndia ? $crm->validateRfq($data, $request) : null;
+
+        $crmOnly = ['state_id', 'designation', 'gstin', 'needs_solar'];
+        $quoteRequest = QuoteRequest::create(array_diff_key($data, array_flip($crmOnly)) + ['status' => 'new']);
+
+        if ($leadPayload) {
+            $crm->ingest($leadPayload);
+        }
 
         $settings = CompanySetting::current();
         $recipient = $settings->sales_email ?: ($settings->support_email ?: config('mail.from.address'));
