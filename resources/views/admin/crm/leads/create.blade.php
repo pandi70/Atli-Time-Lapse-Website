@@ -40,9 +40,13 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="sm:col-span-2">
+                <div class="sm:col-span-2 ac-wrap" data-customer-lookup="{{ route('admin.crm.leads.customer-lookup') }}">
                     <label class="form-label" for="c_name">Contact name <span class="req">*</span></label>
-                    <input type="text" name="contact[full_name]" id="c_name" class="form-control" maxlength="120" required value="{{ old('contact.full_name', $fromEmail?->from_name) }}">
+                    <input type="text" name="contact[full_name]" id="c_name" class="form-control" maxlength="120" required autocomplete="off"
+                        role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="customerList"
+                        placeholder="Type a name, company, mobile or email" value="{{ old('contact.full_name', $fromEmail?->from_name) }}">
+                    <div class="ac-list" id="customerList" role="listbox" hidden></div>
+                    <p class="help" id="customerNote">Start typing to pick an existing customer, or enter a new one.</p>
                 </div>
                 <div class="sm:col-span-2">
                     <label class="form-label" for="c_designation">Designation</label>

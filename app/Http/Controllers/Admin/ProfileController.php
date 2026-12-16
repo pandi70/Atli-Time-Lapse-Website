@@ -42,6 +42,26 @@ class ProfileController extends Controller
         return back()->with('status', 'Profile updated.');
     }
 
+    /** How this user appears on CRM emails. Mail still goes through the shared CRM mailbox. */
+    public function updateEmailIdentity(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'email_sender_name' => ['nullable', 'string', 'min:2', 'max:100', 'not_regex:/[<>@"\r\n]/'],
+            'email_signature' => ['nullable', 'string', 'max:1000'],
+            'email_copy_me' => ['nullable', 'boolean'],
+        ], [
+            'email_sender_name.not_regex' => 'Use a plain name without <, >, @ or quotes, e.g. Priya Raman – ATLI India.',
+        ]);
+
+        $request->user()->update([
+            'email_sender_name' => $data['email_sender_name'] ?? null,
+            'email_signature' => isset($data['email_signature']) ? trim($data['email_signature']) : null,
+            'email_copy_me' => $request->boolean('email_copy_me'),
+        ]);
+
+        return back()->with('status', 'Email identity saved.');
+    }
+
     public function updatePassword(Request $request): RedirectResponse
     {
         $data = $request->validate([

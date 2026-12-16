@@ -13,7 +13,7 @@
             <h1><x-admin.icon name="document-check" class="head-icon" /> Mark Order Won / Upload PO</h1>
             <p class="page-sub">{{ $lead->reference }} · {{ $lead->account?->name ?? $lead->company_name }}</p>
         </div>
-        <div class="page-actions"><a href="{{ route('admin.crm.leads.show', $lead) }}" class="btn btn-outline"><x-admin.icon name="arrow-left" /> Back</a></div>
+        <div class="page-actions"><a href="{{ $back }}" class="btn btn-outline"><x-admin.icon name="arrow-left" /> Back</a></div>
     </div>
 
     <form method="POST" action="{{ route('admin.crm.purchase-orders.store', $lead) }}" enctype="multipart/form-data" class="card card-body max-w-3xl space-y-4" id="poForm">
@@ -55,7 +55,7 @@
         </div>
         <div class="flex gap-2">
             <button class="btn btn-primary"><x-admin.icon name="check" /> Record PO & mark Order Won</button>
-            <a href="{{ route('admin.crm.leads.show', $lead) }}" class="btn btn-outline">Cancel</a>
+            <a href="{{ $back }}" class="btn btn-outline">Cancel</a>
         </div>
         <p class="help">This locks the quote as Accepted, promotes the customer to Active Customer and emails an internal order confirmation.</p>
     </form>

@@ -218,7 +218,7 @@ class QuoteController extends Controller
                     .'for '.$quote->items->pluck('name')->implode(', ').', valid until '.$quote->valid_until->format('d M Y').".\n\n"
                     .'Grand total: '.India::money($quote->grand_total)." (including GST).\n\n"
                     ."Product brochures are attached for your reference. Please reply to this email with any questions or changes.\n\n"
-                    ."Warm regards,\n".$user->name."\n".($company->company_name ?? '').($company->phone ? "\n".$company->phone : ''),
+                    ."Warm regards,\n".$user->emailSignature(),
             ],
             'standardTerms' => $settings->standard_terms,
         ]);

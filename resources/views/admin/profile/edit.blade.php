@@ -60,6 +60,36 @@
         </form>
     </div>
 
+    {{-- How this user appears on CRM emails (quotes, replies). Mail still goes through the shared CRM mailbox. --}}
+    @php($mailFrom = config('mail.from.address'))
+    <form method="POST" action="{{ route('admin.profile.email') }}" class="card max-w-5xl mt-6" id="email-identity">
+        @csrf
+        @method('PUT')
+        <div class="card-header"><h2><x-admin.icon name="envelope" /> Email identity</h2></div>
+        <div class="card-body space-y-4">
+            <p class="help">Quotes and emails you send from the CRM go out through the company mailbox under your name, so every customer reply comes back to the lead automatically.</p>
+            <div class="grid-2">
+                <div>
+                    <label for="email_sender_name" class="form-label">Sender name</label>
+                    <input type="text" name="email_sender_name" id="email_sender_name" maxlength="100" class="form-control"
+                        placeholder="{{ $user->name }} – {{ \App\Models\CompanySetting::current()->company_name }}" value="{{ old('email_sender_name', $user->email_sender_name) }}">
+                    @error('email_sender_name')<p class="text-red-600 small">{{ $message }}</p>@enderror
+                    <p class="help mt-1">Customers see: <strong>{{ $user->emailSenderName() }}</strong>@if ($mailFrom) &lt;{{ $mailFrom }}&gt;@endif</p>
+                </div>
+                <div>
+                    <label for="email_signature" class="form-label">Signature</label>
+                    <textarea name="email_signature" id="email_signature" rows="4" maxlength="1000" class="form-control"
+                        placeholder="{{ $user->emailSignature() }}">{{ old('email_signature', $user->email_signature) }}</textarea>
+                    @error('email_signature')<p class="text-red-600 small">{{ $message }}</p>@enderror
+                    <p class="help mt-1">Added under "Warm regards," on new quote and lead emails. Leave blank to use your name, the company name and phone.</p>
+                </div>
+            </div>
+            <label class="form-check"><input type="checkbox" name="email_copy_me" value="1" @checked(old('email_copy_me', $user->email_copy_me))>
+                Send me a copy (BCC to {{ $user->email }}) of every quote and email I send to a customer</label>
+            <button type="submit" class="btn btn-primary"><x-admin.icon name="check" /> Save email identity</button>
+        </div>
+    </form>
+
     {{-- Optional TOTP two-factor authentication (SRS §6); recommended for Central Admin. --}}
     <div class="card max-w-5xl mt-6" id="two-factor">
         <div class="card-header"><h2><x-admin.icon name="shield" /> Two-factor authentication</h2>

@@ -198,7 +198,7 @@
                                         <td>{{ $po->quote->label() }}</td>
                                         <td class="num">{{ India::money($po->po_value) }}</td>
                                         <td class="num {{ abs((float) $po->variance) > 5 ? 'text-red-600' : '' }}" title="{{ $po->variance_note }}">{{ India::money($po->variance) }}</td>
-                                        <td style="text-align:right" class="nowrap"><a href="{{ route('admin.crm.purchase-orders.file', $po) }}" target="_blank" class="btn btn-light btn-sm"><x-admin.icon name="eye" /> File</a></td>
+                                        <td style="text-align:right" class="nowrap"><x-crm.po-file-link :po="$po" label="File" /></td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -398,7 +398,7 @@ Thank you for your enquiry {{ $lead->reference }}.
 
 
 Regards,
-{{ auth()->user()->name }}</textarea></div>
+{{ auth()->user()->emailSignature() }}</textarea></div>
                     <div><label class="form-label">Attachments (PDF/JPG/PNG, max 10 MB each)</label><input type="file" name="files[]" multiple accept=".pdf,.jpg,.jpeg,.png" class="form-control"></div>
                     @if (in_array($lead->stage, [Pipeline::NEW_RFQ, Pipeline::UNDER_REVIEW], true))
                         <label class="form-check"><input type="checkbox" name="awaiting_info" value="1"> This asks the customer for information: pause the quote SLA until they reply</label>

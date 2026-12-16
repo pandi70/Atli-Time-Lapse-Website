@@ -46,7 +46,7 @@ class AccountController extends Controller
             ->when($request->boolean('duplicates'), fn ($q) => $q->where('possible_duplicate', true))
             ->orderByDesc('possible_duplicate')
             ->orderBy('name')
-            ->paginate(20)
+            ->paginate(15)
             ->withQueryString();
 
         return view('admin.crm.accounts.index', compact('accounts', 'search', 'status'));

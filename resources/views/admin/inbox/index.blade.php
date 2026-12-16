@@ -7,8 +7,10 @@
         subtitle="Submitted through the website. Open an item to reply, add notes or change its status." />
 
     <div class="card">
-        <x-admin.status-tabs :statuses="$statuses" :counts="$statusCounts" :current="$status" />
-        <x-admin.toolbar :search="$search" placeholder="Search {{ strtolower($source['label']) }}…" />
+        <div class="list-head">
+            <x-admin.status-tabs :statuses="$statuses" :counts="$statusCounts" :current="$status" />
+            <x-admin.toolbar :search="$search" placeholder="Search {{ strtolower($source['label']) }}…" />
+        </div>
 
         <div class="inbox-list">
             @forelse ($items as $item)

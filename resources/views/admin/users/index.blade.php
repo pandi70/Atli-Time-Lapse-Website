@@ -8,7 +8,9 @@
         :create-route="route('admin.users.create')" create-label="New Admin" />
 
     <div class="card">
-        <x-admin.toolbar :search="$search" placeholder="Search name or email…" />
+        <div class="list-head">
+            <x-admin.toolbar :search="$search" placeholder="Search name or email…" />
+        </div>
         <div class="table-wrap">
             <table>
                 <thead>

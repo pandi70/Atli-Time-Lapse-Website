@@ -7,7 +7,9 @@
         :create-route="route('admin.categories.create')" create-label="New Category" />
 
     <div class="card">
-        <x-admin.toolbar :search="$search" placeholder="Search categories…" />
+        <div class="list-head">
+            <x-admin.toolbar :search="$search" placeholder="Search categories…" />
+        </div>
         <div class="table-wrap">
             <table>
                 <thead>

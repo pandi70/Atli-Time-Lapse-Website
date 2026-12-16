@@ -130,7 +130,7 @@ function initSpecs(root) {
         if (!dragging) return;
         e.preventDefault();
         const after = allRows().filter((r) => r !== dragging)
-            .find((r) => e.clientY < r.getBoundingClientRect().top + r.offsetHeight / 2);
+            .find((r) => { const box = r.getBoundingClientRect(); return e.clientY < box.top + box.height / 2; });
         rows.insertBefore(dragging, after || null);
     });
     rows.addEventListener('dragend', () => {
@@ -195,6 +195,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initImagePreviews();
     initFormValidation();
     initTableScrollHints();
+    initRowLinks();
 
     // Product documents repeater.
     const documentsContainer = document.querySelector('[data-documents-rows]');
@@ -274,3 +275,26 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') document.querySelectorAll('.modal:not([hidden])').forEach((m) => { m.hidden = true; });
 });
+
+/**
+ * Table rows with data-href open that page when clicked anywhere on the row.
+ * Links, buttons and form fields inside the row keep their own action; Ctrl/Cmd-click or
+ * middle-click opens the page in a new tab; Enter opens it from the keyboard.
+ */
+function initRowLinks() {
+    const interactive = 'a, button, input, select, textarea, label, summary, [role="button"]';
+    document.querySelectorAll('tr[data-href]').forEach((row) => {
+        row.tabIndex = 0;
+        const open = (newTab) => (newTab ? window.open(row.dataset.href, '_blank', 'noopener') : (window.location.href = row.dataset.href));
+        row.addEventListener('click', (e) => {
+            if (e.target.closest(interactive) || window.getSelection()?.toString()) return;
+            open(e.ctrlKey || e.metaKey);
+        });
+        row.addEventListener('auxclick', (e) => {
+            if (e.button === 1 && !e.target.closest(interactive)) { e.preventDefault(); open(true); }
+        });
+        row.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && e.target === row) open(e.ctrlKey || e.metaKey);
+        });
+    });
+}

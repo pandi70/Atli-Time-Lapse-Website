@@ -35,6 +35,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('profile', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
         Route::put('profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+        Route::put('profile/email', [ProfileController::class, 'updateEmailIdentity'])->name('profile.email');
         Route::post('profile/two-factor', [ProfileController::class, 'enableTwoFactor'])->name('profile.two-factor.enable');
         Route::post('profile/two-factor/confirm', [ProfileController::class, 'confirmTwoFactor'])->name('profile.two-factor.confirm')->middleware('throttle:10,1');
         Route::post('profile/two-factor/recovery-codes', [ProfileController::class, 'regenerateRecoveryCodes'])->name('profile.two-factor.recovery');
@@ -47,6 +48,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::middleware('can:leads.view')->group(function () {
                 Route::get('leads', [Crm\LeadController::class, 'index'])->name('leads.index');
                 Route::get('leads/create', [Crm\LeadController::class, 'create'])->name('leads.create')->middleware('can:leads.create');
+                Route::get('leads/customer-lookup', [Crm\LeadController::class, 'customerLookup'])->name('leads.customer-lookup')->middleware(['can:leads.create', 'throttle:120,1']);
                 Route::post('leads', [Crm\LeadController::class, 'store'])->name('leads.store')->middleware('can:leads.create');
                 Route::get('leads/{lead}', [Crm\LeadController::class, 'show'])->name('leads.show');
                 Route::get('leads/{lead}/edit', [Crm\LeadController::class, 'edit'])->name('leads.edit')->middleware('can:leads.update');
@@ -78,6 +80,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
                 // Purchase orders
                 Route::get('purchase-orders', [Crm\PurchaseOrderController::class, 'index'])->name('purchase-orders.index');
+                Route::get('purchase-orders/new', [Crm\PurchaseOrderController::class, 'pick'])->name('purchase-orders.pick')->middleware('can:po.upload');
                 Route::get('leads/{lead}/purchase-orders/create', [Crm\PurchaseOrderController::class, 'create'])->name('purchase-orders.create')->middleware('can:po.upload');
                 Route::post('leads/{lead}/purchase-orders', [Crm\PurchaseOrderController::class, 'store'])->name('purchase-orders.store')->middleware('can:po.upload');
                 Route::get('purchase-orders/{purchaseOrder}/file', [Crm\PurchaseOrderController::class, 'file'])->name('purchase-orders.file');
@@ -150,6 +153,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('email-settings', [EmailSettingController::class, 'edit'])->name('email-settings.edit');
         Route::put('email-settings', [EmailSettingController::class, 'update'])->name('email-settings.update');
         Route::post('email-settings/test', [EmailSettingController::class, 'sendTest'])->name('email-settings.test');
+        Route::put('email-settings/inbound', [EmailSettingController::class, 'updateInbound'])->name('email-settings.inbound');
+        Route::post('email-settings/inbound/test', [EmailSettingController::class, 'testInbound'])->name('email-settings.inbound.test')->middleware('throttle:10,1');
+        Route::post('email-settings/inbound/fetch', [EmailSettingController::class, 'fetchInbound'])->name('email-settings.inbound.fetch')->middleware('throttle:10,1');
         });
     });
 });

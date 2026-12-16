@@ -7,7 +7,9 @@
         :create-route="route('admin.regions.create')" create-label="New Region" />
 
     <div class="card">
-        <x-admin.toolbar :search="$search" placeholder="Search regions…" />
+        <div class="list-head">
+            <x-admin.toolbar :search="$search" placeholder="Search regions…" />
+        </div>
         <div class="table-wrap">
             <table>
                 <thead>

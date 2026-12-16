@@ -32,6 +32,15 @@
         --text-light: #64748b;
         --primary: #1a3a5c;
         --accent: #e8a020;
+        /* Whole-panel scale. At 100% browser zoom the admin shows as it did at 80%,
+           which fits more on laptop screens with Windows display scaling (125–150%).
+           Anything sized to the screen height uses --screen-h, which undoes the zoom. */
+        --ui-zoom: 1;
+        --screen-h: calc(100vh / var(--ui-zoom));
+    }
+    @media (min-width: 1024px) {
+        :root { --ui-zoom: .8; }
+        html { zoom: var(--ui-zoom); }
     }
 
     html, body { height: 100%; }
@@ -49,7 +58,7 @@
 @layer components {
     /* ══ Sidebar ══ */
     .sidebar {
-        width: var(--sidebar-w); height: 100vh;
+        width: var(--sidebar-w); height: var(--screen-h);
         position: fixed; top: 0; left: 0;
         background: var(--sidebar-bg);
         display: flex; flex-direction: column;
@@ -96,7 +105,7 @@
     }
 
     /* ══ Topbar ══ */
-    .main-wrap { margin-left: var(--sidebar-w); flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 100vh; transition: margin-left .28s ease; }
+    .main-wrap { margin-left: var(--sidebar-w); flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: var(--screen-h); transition: margin-left .28s ease; }
     .topbar {
         height: var(--topbar-h); background: var(--white); border-bottom: 1px solid var(--border);
         display: flex; align-items: center; justify-content: space-between; padding: 0 20px;
@@ -336,6 +345,20 @@
     .status-tabs .tab-reset { margin-left: auto; background: transparent !important; color: var(--text-light) !important; border: 1px dashed var(--border); }
     .status-tabs .tab-reset:hover { color: var(--danger, #dc2626) !important; border-color: currentColor; }
     .status-tabs { display: flex; gap: 6px; flex-wrap: wrap; padding: 12px 16px 0; }
+    /* Status tabs on the left and the search box on the right, in one header row. */
+    .list-head { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+    .list-head .status-tabs { padding: 0; }
+    .list-head .toolbar { padding: 0; border-bottom: 0; margin-left: auto; flex-wrap: nowrap; }
+    /* Pages with their own filters: selects/checkboxes on the left, search box + button on the right. */
+    .list-head .list-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .list-head .list-filters .form-control { width: auto; padding: 6px 10px; }
+    .list-head .list-filters select.form-control { max-width: 124px; }
+    .list-head .list-filters input[type=date].form-control { width: 122px; }
+    .status-tabs .tabs-summary { margin-left: auto; align-self: center; white-space: nowrap; }
+    .status-tabs .tab-reset + .tabs-summary { margin-left: 12px; }
+    .list-head .list-search { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    .list-head .list-search .form-control { width: auto; min-width: 240px; padding: 6px 10px; }
+    .status-tabs-row { padding: 12px 16px 0; }
     .status-tabs a {
         display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border-radius: 50px; white-space: nowrap;
         background: var(--white); border: 1px solid var(--border);
@@ -473,7 +496,7 @@
     .modal { position: fixed; inset: 0; z-index: 400; display: flex; align-items: center; justify-content: center; padding: 16px; }
     .modal-backdrop { position: absolute; inset: 0; background: rgba(15,23,42,.5); backdrop-filter: blur(2px); animation: fade-in .15s ease; }
     .modal-panel {
-        position: relative; width: 100%; max-width: 720px; max-height: calc(100vh - 32px); display: flex; flex-direction: column;
+        position: relative; width: 100%; max-width: 720px; max-height: calc(var(--screen-h) - 32px); display: flex; flex-direction: column;
         background: #fff; border-radius: 12px; box-shadow: 0 24px 60px rgba(0,0,0,.25); animation: pop-in .18s ease;
     }
     .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--border); }
@@ -606,6 +629,10 @@
         .t-name, .view-site-btn span { display: none; }
         .grid-2 { grid-template-columns: 1fr; }
         .toolbar .form-control { width: 100%; min-width: 0; }
+        .list-head .toolbar { margin-left: 0; width: 100%; }
+        .list-head .list-search { margin-left: 0; width: 100%; }
+        .list-head .list-search .form-control { flex: 1; min-width: 0; }
+        .list-head .list-filters .form-control, .list-head .list-filters select.form-control, .list-head .list-filters input[type=date].form-control { flex: 1 1 140px; max-width: none; width: auto; }
     }
 }
 
@@ -623,6 +650,32 @@
     tr.row-breached > td { background: #fef2f2; }
     tr.row-breached > td:first-child { box-shadow: inset 3px 0 0 #dc2626; }
     tr.row-warning > td:first-child { box-shadow: inset 3px 0 0 #f59e0b; }
+
+    /* Leads table: one line per lead. Long text is cut with "…" and shown in full on hover. */
+    .lead-table td { white-space: nowrap; padding-top: 9px; padding-bottom: 9px; }
+    .lead-table .trunc { display: inline-block; max-width: var(--w, 200px); overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+    .flag-chip { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: 4px; border-radius: 50%; font-size: .58rem; vertical-align: middle; }
+    .flag-chip.is-purple { background: #f3e8ff; color: #7e22ce; }
+    .flag-chip.is-yellow { background: #fef3c7; color: #b45309; }
+    .flag-chip.is-red { background: #fee2e2; color: #b91c1c; }
+    /* Autocomplete list (New Lead: pick an existing customer). */
+    .ac-wrap { position: relative; }
+    .ac-list { position: absolute; z-index: 60; top: 100%; left: 0; min-width: 100%; width: max-content; max-width: min(520px, 92vw); max-height: 320px; overflow-y: auto;
+        background: #fff; border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 12px 28px rgba(15,23,42,.14); padding: 4px; }
+    .ac-item { padding: 7px 10px; border-radius: 6px; cursor: pointer; line-height: 1.35; }
+    .ac-item:hover, .ac-item[aria-selected="true"] { background: #eef4fb; }
+    .ac-item .ac-sub { font-size: .72rem; color: var(--text-light); margin-top: 1px; }
+    .ac-item.ac-new { border-top: 1px solid var(--border); margin-top: 4px; padding-top: 9px; color: var(--primary); }
+    .ac-item.ac-new i { margin-right: 4px; }
+    .help.ac-picked { color: #15803d; }
+    .help .ac-clear { margin-left: 4px; border: 0; background: none; padding: 0; color: var(--primary); text-decoration: underline; cursor: pointer; font: inherit; }
+    /* Clickable table rows (data-href): the whole row opens its record. */
+    tr[data-href] { cursor: pointer; }
+    tr[data-href]:hover > td { background: #f5f8fc; }
+    tr.row-breached[data-href]:hover > td { background: #fde4e4; }
+    tr[data-href]:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+    .po-file .is-pdf { color: #dc2626; font-size: .9rem; }
+    .po-file .is-image { color: #2563eb; font-size: .9rem; }
     .sla-timer { font-variant-numeric: tabular-nums; font-weight: 700; }
     .timeline { position: relative; }
     .tl-item { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--border); }

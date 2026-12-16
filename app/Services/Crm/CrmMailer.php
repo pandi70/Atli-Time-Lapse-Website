@@ -45,6 +45,10 @@ class CrmMailer
         if ($to === []) {
             return null;
         }
+        $sender = auth()->user();
+        if ($sender?->email_copy_me && in_array($kind, ['message', 'quote'], true)) {
+            $bcc[] = $sender->email; // "Send me a copy" from My Profile
+        }
         $cc = array_values(array_diff($this->clean($cc), $to));
         $bcc = array_values(array_diff($this->clean($bcc), $to, $cc));
 
@@ -65,7 +69,8 @@ class CrmMailer
             'in_reply_to' => $inReplyTo?->message_id,
             'references' => $inReplyTo ? trim($inReplyTo->references.' '.$inReplyTo->message_id) : null,
             'from_email' => $settings->quotesEmail(),
-            'from_name' => config('mail.from.name'),
+            // Sent through the shared CRM mailbox (so replies thread back) under the sender's own name.
+            'from_name' => $sender?->emailSenderName() ?? config('mail.from.name'),
             'to' => $to,
             'cc' => $cc ?: null,
             'bcc' => $bcc ?: null,

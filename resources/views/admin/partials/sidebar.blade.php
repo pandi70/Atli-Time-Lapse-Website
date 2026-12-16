@@ -71,8 +71,4 @@
             @endforeach
         @endforeach
     </nav>
-
-    <a href="{{ route('home') }}" target="_blank" rel="noopener" class="sidebar-footer">
-        <x-admin.icon name="globe-alt" /> <span>Open website</span> <x-admin.icon name="arrow-top-right-on-square" class="ext" />
-    </a>
 </aside>

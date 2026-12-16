@@ -33,6 +33,26 @@ class PurchaseOrderController extends Controller
         ]);
     }
 
+    /** Manual PO entry from the Purchase Orders list: choose the lead (open, with a sent quote) first. */
+    public function pick(Request $request): View
+    {
+        $search = trim(mb_substr($request->string('q')->toString(), 0, 80));
+        $like = '%'.addcslashes($search, '%_\\').'%';
+
+        return view('admin.crm.purchase-orders.pick', [
+            'leads' => Lead::visibleTo($request->user())
+                ->open()
+                ->whereHas('quotes', fn ($q) => $q->whereIn('status', ['sent', 'superseded']))
+                ->with(['account', 'quotes' => fn ($q) => $q->whereIn('status', ['sent', 'superseded'])->orderByDesc('is_active')->latest('id')])
+                ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->where('reference', 'like', $like)
+                    ->orWhere('company_name', 'like', $like)->orWhere('contact_name', 'like', $like)
+                    ->orWhereHas('account', fn ($q) => $q->where('name', 'like', $like))))
+                ->latest('updated_at')->latest('id')
+                ->paginate(15)->withQueryString(),
+            'search' => $search,
+        ]);
+    }
+
     public function create(Lead $lead): View|RedirectResponse
     {
         $this->authorizeRecord($lead);
@@ -41,7 +61,8 @@ class PurchaseOrderController extends Controller
             return redirect()->route('admin.crm.leads.show', $lead)->with('error', 'Send a quote before recording a PO.');
         }
 
-        return view('admin.crm.purchase-orders.create', ['lead' => $lead->load('account'), 'quotes' => $quotes]);
+        return view('admin.crm.purchase-orders.create', ['lead' => $lead->load('account'), 'quotes' => $quotes,
+            'back' => request('from') === 'list' ? route('admin.crm.purchase-orders.pick') : route('admin.crm.leads.show', $lead)]);
     }
 
     public function store(Request $request, Lead $lead, PurchaseOrderService $service): RedirectResponse

@@ -13,9 +13,9 @@ class Priority
 {
     public const TIERS = [
         1 => ['SLA breached', 'badge-red'],
-        2 => ['Unread customer reply', 'badge-purple'],
+        2 => ['Unread customer reply', 'badge-purple', 'Unread reply'],
         3 => ['SLA warning', 'badge-yellow'],
-        4 => ['Overdue follow-up', 'badge-red'],
+        4 => ['Overdue follow-up', 'badge-red', 'Overdue'],
         5 => ['Due today', 'badge-blue'],
         6 => ['Active', 'badge-gray'],
     ];

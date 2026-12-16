@@ -42,7 +42,10 @@ class CrmMail extends Mailable implements ShouldQueue
     {
         $settings = CompanySetting::current();
 
+        $fromAddress = config('mail.from.address');
+
         return new Envelope(
+            from: $fromAddress ? new Address($fromAddress, $this->email->from_name ?: (string) config('mail.from.name')) : null,
             subject: (string) $this->email->subject,
             replyTo: $this->replyToAddress ? [new Address($this->replyToAddress, $settings->company_name)] : [],
         );

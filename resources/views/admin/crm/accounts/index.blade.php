@@ -12,14 +12,19 @@
     </x-admin.index-header>
 
     <div class="card">
-        <form method="GET" class="toolbar">
-            <input type="search" name="q" value="{{ $search }}" class="form-control" placeholder="Company, GSTIN, city, pincode, contact, mobile, email">
-            <select name="status" class="form-control">
+        <form method="GET" class="list-head" role="search">
+            <div class="list-filters">
+            <select name="status" class="form-control" aria-label="Customer status" onchange="this.form.requestSubmit()">
                 <option value="">All statuses</option>
                 @foreach (Account::STATUSES as $key => $label)<option value="{{ $key }}" @selected($status === $key)>{{ $label }}</option>@endforeach
             </select>
-            <label class="form-check"><input type="checkbox" name="duplicates" value="1" @checked(request('duplicates'))> Possible duplicates only</label>
-            <button class="btn btn-primary btn-sm">Filter</button>
+            <label class="form-check"><input type="checkbox" name="duplicates" value="1" @checked(request('duplicates')) onchange="this.form.requestSubmit()"> Possible duplicates only</label>
+            </div>
+            <div class="list-search">
+                <input type="search" name="q" value="{{ $search }}" class="form-control" placeholder="Search company, GSTIN, city, contact, mobile, email…" aria-label="Search customers">
+                <button type="submit" class="btn btn-light"><x-admin.icon name="magnifying-glass" /> Search</button>
+                @if ($search || $status || request('duplicates'))<a href="{{ url()->current() }}" class="btn btn-light"><x-admin.icon name="x-mark" /> Clear</a>@endif
+            </div>
         </form>
         <div class="table-wrap">
             <table>

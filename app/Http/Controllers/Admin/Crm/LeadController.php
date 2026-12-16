@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin\Crm;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\Contact;
 use App\Models\Distributor;
 use App\Models\Lead;
 use App\Models\LeadActivity;
@@ -22,6 +23,7 @@ use App\Support\Crm\Pipeline;
 use App\Support\Crm\Priority;
 use App\Support\Crm\Rbac;
 use App\Support\Crm\Territory;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -127,6 +129,51 @@ class LeadController extends Controller
             'products' => Product::where('is_active', true)->orderBy('sort_order')->get(),
             'fromEmail' => $fromEmail,
         ]);
+    }
+
+    /**
+     * New Lead form: existing customers whose contact name, company, mobile or email match what the
+     * user is typing. Choosing one fills the form with the saved details, so the intake links the new
+     * lead to that customer instead of creating a duplicate. Same visibility as the Customers page.
+     */
+    public function customerLookup(Request $request): JsonResponse
+    {
+        $term = trim(mb_substr($request->string('q')->toString(), 0, 80));
+        if (mb_strlen($term) < 2) {
+            return response()->json(['results' => []]);
+        }
+
+        $user = $request->user();
+        $like = '%'.addcslashes($term, '%_\\').'%';
+        $digits = preg_replace('/\D/', '', $term);
+
+        $contacts = Contact::query()
+            ->with('account.state')
+            ->where('is_active', true)
+            ->whereHas('account', fn ($q) => $q->whereNull('merged_into_id')
+                ->when(! $user->hasRole(Rbac::CENTRAL_ADMIN), fn ($q) => $q->whereHas('leads', fn ($q) => $q->visibleTo($user))))
+            ->where(fn ($q) => $q->where('name', 'like', $like)
+                ->orWhere('email', 'like', $like)
+                ->when(strlen($digits) >= 4, fn ($q) => $q->orWhere('mobile', 'like', '%'.$digits.'%'))
+                ->orWhereHas('account', fn ($q) => $q->where('name', 'like', $like)))
+            ->orderByRaw('CASE WHEN name LIKE ? THEN 0 ELSE 1 END', [addcslashes($term, '%_\\').'%'])
+            ->orderBy('name')
+            ->limit(8)
+            ->get();
+
+        return response()->json(['results' => $contacts->map(fn (Contact $c) => [
+            'name' => $c->name,
+            'designation' => $c->designation,
+            'mobile' => $c->mobile,
+            'email' => $c->email,
+            'company' => $c->account->name,
+            'gstin' => $c->account->gstin,
+            'state_id' => $c->account->state_id,
+            'state' => $c->account->state?->name,
+            'city' => $c->account->city,
+            'pincode' => $c->account->pincode,
+            'status' => \App\Models\Account::STATUSES[$c->account->status] ?? $c->account->status,
+        ])->values()]);
     }
 
     /** FR-1.4 manual lead creation, same validation as the website. */

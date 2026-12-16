@@ -7,8 +7,10 @@
         subtitle="Submitted through the Become a Partner form. Open an application to reply, add notes or change its status." />
 
     <div class="card">
-        <x-admin.status-tabs :statuses="\App\Models\PartnerApplication::STATUSES" :counts="$statusCounts" :current="$status" />
-        <x-admin.toolbar :search="$search" placeholder="Search company, name, email…" />
+        <div class="list-head">
+            <x-admin.status-tabs :statuses="\App\Models\PartnerApplication::STATUSES" :counts="$statusCounts" :current="$status" />
+            <x-admin.toolbar :search="$search" placeholder="Search company, name, email…" />
+        </div>
         <div class="table-wrap">
             <table>
                 <thead>

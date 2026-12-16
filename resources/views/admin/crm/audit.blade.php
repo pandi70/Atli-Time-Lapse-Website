@@ -7,13 +7,18 @@
 @section('content')
     <x-admin.index-header icon="shield" title="Audit log" :count="$logs->total()" subtitle="Immutable record of stage changes, quote edits and approvals, customer master edits, reassignments and security events." />
     <div class="card">
-        <form method="GET" class="toolbar">
-            <select name="entity" class="form-control"><option value="">All records</option>
+        <form method="GET" class="list-head" role="search">
+            <div class="list-filters">
+            <select name="entity" class="form-control" aria-label="Record type" onchange="this.form.requestSubmit()"><option value="">All records</option>
                 @foreach ($entities as $e)<option value="{{ $e }}" @selected($filters['entity'] === $e)>{{ $e }}</option>@endforeach</select>
-            <input type="text" name="action" class="form-control" placeholder="Action, e.g. stage, security" value="{{ $filters['action'] }}">
-            <select name="user_id" class="form-control"><option value="">All users</option>
+            <select name="user_id" class="form-control" aria-label="User" onchange="this.form.requestSubmit()"><option value="">All users</option>
                 @foreach ($users as $u)<option value="{{ $u->id }}" @selected($filters['userId'] == $u->id)>{{ $u->name }}</option>@endforeach</select>
-            <button class="btn btn-primary btn-sm">Filter</button>
+            </div>
+            <div class="list-search">
+                <input type="search" name="action" class="form-control" placeholder="Search action, e.g. stage, security…" value="{{ $filters['action'] }}" aria-label="Search actions">
+                <button type="submit" class="btn btn-light"><x-admin.icon name="magnifying-glass" /> Search</button>
+                @if ($filters['entity'] || $filters['action'] || $filters['userId'])<a href="{{ url()->current() }}" class="btn btn-light"><x-admin.icon name="x-mark" /> Clear</a>@endif
+            </div>
         </form>
         <div class="table-wrap">
             <table>

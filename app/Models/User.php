@@ -13,7 +13,7 @@ use App\Support\Crm\Rbac;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password', 'distributor_id', 'is_active'])]
+#[Fillable(['name', 'email', 'password', 'distributor_id', 'is_active', 'email_sender_name', 'email_signature', 'email_copy_me'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
@@ -32,6 +32,7 @@ class User extends Authenticatable
             'notifications_cleared_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'email_copy_me' => 'boolean',
             'two_factor_secret' => 'encrypted',
             'two_factor_recovery_codes' => 'encrypted:array',
             'two_factor_confirmed_at' => 'datetime',
@@ -93,5 +94,24 @@ class User extends Authenticatable
         $role = $this->getRoleNames()->first();
 
         return $role ? (Rbac::ROLES[$role] ?? $role) : 'No role';
+    }
+
+    /** The name customers see on CRM emails this user sends (the address stays the shared CRM mailbox). */
+    public function emailSenderName(): string
+    {
+        $company = CompanySetting::current()->company_name ?: config('mail.from.name');
+
+        return trim((string) $this->email_sender_name) ?: trim($this->name.($company ? ' – '.$company : ''));
+    }
+
+    /** Closing lines for emails this user writes; a sensible default until they set their own. */
+    public function emailSignature(): string
+    {
+        if (filled($this->email_signature)) {
+            return trim(str_replace("\r\n", "\n", (string) $this->email_signature));
+        }
+        $company = CompanySetting::current();
+
+        return implode("\n", array_filter([$this->name, $company->company_name, $company->phone]));
     }
 }

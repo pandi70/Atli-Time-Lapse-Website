@@ -7,8 +7,10 @@
         :create-route="route('admin.products.create')" create-label="New Product" />
 
     <div class="card">
-        <x-admin.status-tabs :statuses="$statusLabels" :counts="$statusCounts" :current="$status" :total="$allCount" />
-        <x-admin.toolbar :search="$search" placeholder="Search products by name or SKU…" />
+        <div class="list-head">
+            <x-admin.status-tabs :statuses="$statusLabels" :counts="$statusCounts" :current="$status" :total="$allCount" />
+            <x-admin.toolbar :search="$search" placeholder="Search products by name or SKU…" />
+        </div>
         <div class="table-wrap">
             <table>
                 <thead>

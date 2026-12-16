@@ -20,7 +20,13 @@ class CrmSetting extends Model
         'work_days' => 'array',
         'global_brochures' => 'array',
         'breach_digest_enabled' => 'boolean',
+        'imap_enabled' => 'boolean',
+        'imap_password' => 'encrypted',
+        'imap_last_run_at' => 'datetime',
     ];
+
+    /** Never write the mailbox password, or the 5-minute sync heartbeat, to the audit log. */
+    protected array $auditExclude = ['imap_password', 'imap_last_run_at', 'imap_last_status', 'imap_last_message'];
 
     protected static ?self $cached = null;
 
@@ -84,5 +90,47 @@ class CrmSetting extends Model
             'approval' => $this->approval_sla_hours,
             default => null,
         };
+    }
+
+    /**
+     * Inbound mailbox for two-way sync: the admin-panel settings when a host is saved there,
+     * otherwise the CRM_IMAP_* values in .env. Returns null when sync is off.
+     *
+     * @return array{host: string, port: int, encryption: string, username: ?string, password: ?string, folder: string, source: string}|null
+     */
+    public function inboundMailbox(): ?array
+    {
+        if (filled($this->imap_host)) {
+            if (! $this->imap_enabled) {
+                return null;
+            }
+
+            return [
+                'host' => $this->imap_host, 'port' => (int) ($this->imap_port ?: 993), 'encryption' => (string) $this->imap_encryption,
+                'username' => $this->imap_username, 'password' => $this->imap_password,
+                'folder' => $this->imap_folder ?: 'INBOX', 'source' => 'settings',
+            ];
+        }
+
+        $env = config('crm.imap');
+        if (blank($env['host'] ?? null)) {
+            return null;
+        }
+
+        return [
+            'host' => $env['host'], 'port' => (int) ($env['port'] ?: 993), 'encryption' => (string) $env['encryption'],
+            'username' => $env['username'], 'password' => $env['password'],
+            'folder' => $env['folder'] ?: 'INBOX', 'source' => 'env',
+        ];
+    }
+
+    /** Last sync result, written without touching the audit log or the settings cache. */
+    public function recordInboundRun(string $status, string $message): void
+    {
+        $this->forceFill([
+            'imap_last_run_at' => now(),
+            'imap_last_status' => $status,
+            'imap_last_message' => \Illuminate\Support\Str::limit($message, 480),
+        ])->saveQuietly();
     }
 }
